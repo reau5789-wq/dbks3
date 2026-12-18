@@ -54,7 +54,7 @@
     const setPhotos = (id, a) => { if (a) db.photos[id] = a; };
     return {
       mode: 'demo',
-      async init() {}, uid: () => ME, isAdmin: () => db.admin, adminEmail: () => '체험 관리자',
+      async init() {}, uid: () => ME, isAdmin: () => db.admin, isTop: () => db.admin, adminEmail: () => '체험 관리자',
       async adminLogin() { db.admin = true; save(); return true; },
       async adminLogout() { db.admin = false; save(); },
       async reset() { db = seed(); save(); },
@@ -107,7 +107,8 @@
         await new Promise(r => { const off = auth.onAuthStateChanged(() => { off(); r(); }); });
         await checkAdmin();
       },
-      uid: () => auth.currentUser ? auth.currentUser.uid : '', isAdmin: () => admin, adminEmail: () => auth.currentUser ? auth.currentUser.email : '',
+      uid: () => auth.currentUser ? auth.currentUser.uid : '', isAdmin: () => admin,
+      isTop: () => admin && (auth.currentUser.email || '').toLowerCase() === C.ownerEmail.toLowerCase(), adminEmail: () => auth.currentUser ? auth.currentUser.email : '',
       adminLogin: bust(async () => {
         const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt: 'select_account'});
         await auth.signInWithPopup(p);

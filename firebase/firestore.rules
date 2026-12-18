@@ -25,7 +25,8 @@ service cloud.firestore {
                              && request.resource.data.src.matches('data:image/jpeg;base64,.*')
                              && request.resource.data.src.size() < 700000; }
 
-    match /config/{id} { allow read: if true; allow write: if isAdmin(); }
+    // 권한 두 단계: isOwner() = 최고관리자 / isAdmin() = 운영자 이상
+    match /config/{id} { allow read: if true; allow write: if isOwner(); }   // 라운지 정보·글쓰기 잠금은 최고관리자만
     match /admins/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email.lower() == email);
       allow write: if isOwner();
