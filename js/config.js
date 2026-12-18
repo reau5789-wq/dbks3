@@ -3,12 +3,12 @@
    ================================================================ */
 window.APP_CONFIG = {
   appName: '동부광성생명샘교회',
-  version: '1.2.0',
+  version: '1.3.0',
   copyright: 'ⓒ2026 Barista of Soul, All Rights Reserved.',
 
   /* 'demo' = 이 휴대폰(브라우저) 안에서만 저장되는 체험 모드
      'live' = Firebase에 연결된 실제 운영 모드 (아래 firebase 항목 입력 후) */
-  mode: 'demo',
+  mode: 'live',
 
   /* 맨 처음 관리자 (구글 로그인). firebase/firestore.rules 에도 같은 이메일이 들어 있습니다. */
   ownerEmail: 'reau5789@gmail.com',
@@ -16,7 +16,14 @@ window.APP_CONFIG = {
   appUrl: 'https://reau5789-wq.github.io/dbks3/',
 
   /* Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사해 붙여넣기 */
-  firebase: { apiKey: '', authDomain: '', projectId: '', storageBucket: '', messagingSenderId: '', appId: '' },
+  firebase: {
+    apiKey: 'AIzaSyCKFmIWW71uYb4FLR1yRi5R5mpJ0t_Zsqg',
+    authDomain: 'dbks3-76594.firebaseapp.com',
+    projectId: 'dbks3-76594',
+    storageBucket: 'dbks3-76594.firebasestorage.app',
+    messagingSenderId: '968897799934',
+    appId: '1:968897799934:web:f22dae62d00dea57b427af'
+  },
 
   /* 라운지별 입장 방식 — 지금은 모두 'open'(링크만 있으면 입장).
      나중에 로그인 기능을 넣을 때 라운지마다 access: 'member' 로 바꾸면 그 라운지만 로그인 후 입장하게 됩니다.
