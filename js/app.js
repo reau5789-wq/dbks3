@@ -84,7 +84,8 @@
   const postItem = (r, p) => `<article class="card"><a href="#post-${r}-${p.id}" style="color:inherit;text-decoration:none;display:block"><span class="meta"><span class="tag ${p.host ? 'host' : ''}">${kind(p.kind)}</span><strong>${esc(p.name)}</strong>${ago(p.createdAt)}</span><span class="clamp body" style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</span></a><div class="foot">${amenBtn(r, p)}<a class="btn line small" href="#post-${r}-${p.id}">${ic('chat')}댓글 ${p.commentCount || 0}</a>${p.photoCount ? `<a class="btn line small" href="#post-${r}-${p.id}">${ic('cam')}사진 ${p.photoCount}장</a>` : ''}</div></article>`;
   const amenBtn = (r, p) => { const a = p.amen || {}, on = !!(S.uid() && a[S.uid()]); return `<button class="btn line small" data-act="amen" data-r="${r}" data-id="${p.id}" aria-pressed="${on}">${ic('hand')}아멘 <span>${Object.keys(a).length}</span></button>`; };
   const doors = last => `<div class="doors">${C.lounges.map(({id}) => { const r = room(id), l = last && last[id]; return `<a class="door t${id} ${ls.get('my') === id ? 'my' : ''}" href="#lounge-${id}">${l && fresh(l.createdAt) ? '<em>새 글</em>' : ''}<i>${id}</i><hr><b>${esc(r.name)}</b><span>${ls.get('my') === id ? '내 라운지' : r.host ? '섬김이 ' + esc(r.host) : l ? ago(l.createdAt) + ' 나눔' : '들어가기'}</span></a>`; }).join('')}</div>`;
-  const guideCard = (g, full) => `<span class="ref">${esc(g.passage)}</span><h3>${esc(g.title)}</h3><p class="${full ? 'body' : ''}">${esc(g.body)}</p>${full ? `<ol>${(g.questions || []).map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : ''}`;
+  const guideCard = (g, full) => `<span class="ref">${esc(g.passage)}</span><h3>${esc(g.title)}</h3><p class="${full ? 'body' : ''}">${esc(g.body)}</p>${full ? qList('내용 이해 질문', g.questions) + qList('삶의 나눔 질문', g.lifeQuestions) : ''}`;
+  const qList = (t, a) => a && a.length ? `<h4>${t}</h4><ol>${a.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : '';
   /* 예배 영상 상자: 채널 ID(UC…)의 앞 두 글자를 UULV로 바꾸면 그 채널의 '실시간 예배' 목록이 됩니다.
      (UU로 바꾸면 쇼츠까지 섞인 전체 목록) claude.ai 체험판은 유튜브 재생을 막으므로 같은 크기의 상자를 누르면 유튜브가 열립니다. */
   const LIVE = C.church.youtubeChannelId.replace(/^UC/, 'UULV');
@@ -209,7 +210,7 @@
   });
   V.guideForm = need(async id => {
     const g = id ? await S.get('guides', id) : null;
-    return {tab: 'lounges', title: g ? '나눔 고치기' : '이번 주 나눔 올리기', back: g ? 'guide-' + id : 'guides', html: `<form data-form="guide" data-id="${id || ''}" data-draft><label>제목<input id="g-title" name="title" maxlength="80" required value="${esc(g ? g.title : '')}"></label><label>성경 본문<input id="g-pass" name="passage" maxlength="60" required placeholder="예) 누가복음 2:8-14" value="${esc(g ? g.passage : '')}"></label><label>말씀 요약<textarea id="g-body" name="body" maxlength="5000" required>${esc(g ? g.body : '')}</textarea></label><label>나눔 질문 <small>(한 줄에 하나씩)</small><textarea id="g-q" class="s" name="questions" maxlength="2000">${esc(g ? (g.questions || []).join('\n') : '')}</textarea></label><button class="btn full">${g ? '고친 내용 저장' : '올리기'}</button></form>`};
+    return {tab: 'lounges', title: g ? '나눔 고치기' : '이번 주 나눔 올리기', back: g ? 'guide-' + id : 'guides', html: `<form data-form="guide" data-id="${id || ''}" data-draft><label>제목<input id="g-title" name="title" maxlength="80" required value="${esc(g ? g.title : '')}"></label><label>성경 본문<input id="g-pass" name="passage" maxlength="60" required placeholder="예) 누가복음 2:8-14" value="${esc(g ? g.passage : '')}"></label><label>말씀 요약<textarea id="g-body" name="body" maxlength="5000" required>${esc(g ? g.body : '')}</textarea></label><label>내용 이해 질문 <small>(한 줄에 하나씩)</small><textarea id="g-q" class="s" name="questions" maxlength="2000">${esc(g ? (g.questions || []).join('\n') : '')}</textarea></label><label>삶의 나눔 질문 <small>(한 줄에 하나씩)</small><textarea id="g-life" class="s" name="lifeQuestions" maxlength="2000">${esc(g ? (g.lifeQuestions || []).join('\n') : '')}</textarea></label><button class="btn full">${g ? '고친 내용 저장' : '올리기'}</button></form>`};
   });
   V.applies = need(async () => {
     const a = await S.applies();
@@ -295,11 +296,12 @@
     },
     async comment(v, d) { ls.set('name', v.name); await S.addComment(d.r, d.id, {name: v.name, body: v.body}); return [`post-${d.r}-${d.id}`, '댓글을 남겼습니다.']; },
     async news(v, d) { const x = {kind: v.kind, title: v.title, body: v.body, pinned: v.pinned === 'on'}; if (d.id) await S.update('news', await S.get('news', d.id), x, shots); else { await S.add('news', x, shots); ls.set('nk', ''); } return [d.id ? 'news-' + d.id : 'news', d.id ? '고쳤습니다.' : '올렸습니다.']; },
-    async guide(v, d) { const x = {title: v.title, passage: v.passage, body: v.body, questions: v.questions.split('\n').map(s => s.trim()).filter(Boolean)}; if (d.id) await S.update('guides', {id: d.id}, x); else await S.add('guides', x); return [d.id ? 'guide-' + d.id : 'guides', d.id ? '고쳤습니다.' : '올렸습니다.']; },
+    async guide(v, d) { const x = {title: v.title, passage: v.passage, body: v.body, questions: lines(v.questions), lifeQuestions: lines(v.lifeQuestions)}; if (d.id) await S.update('guides', {id: d.id}, x); else await S.add('guides', x); return [d.id ? 'guide-' + d.id : 'guides', d.id ? '고쳤습니다.' : '올렸습니다.']; },
     async apply(v) { await S.apply({name: v.name, role: v.role, phone: v.phone, prayer: v.prayer}); return ['on', DEMO ? '체험 신청이 저장되었습니다.' : '신청을 받았습니다. 초대 링크를 보내 드리겠습니다.']; },
     async lounges(v) { const o = {}; ROOMS.forEach(i => o[i] = {name: v['name' + i], host: v['host' + i], intro: v['intro' + i]}); await S.setConfig({lounges: o}); return ['loungeinfo', '저장했습니다.']; },
     async admin(v) { await S.addAdmin(v.email.toLowerCase()); return ['admins', '운영자로 지정했습니다.']; }
   };
+  const lines = t => (t || '').split('\n').map(s => s.trim()).filter(Boolean);
   const values = f => Object.fromEntries([...new FormData(f)].filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, v.trim()]));
   document.addEventListener('submit', async e => {
     e.preventDefault(); const f = e.target, b = f.querySelector('button.full'); if (b.disabled) return;

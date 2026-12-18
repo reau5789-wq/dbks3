@@ -105,3 +105,4 @@ dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);paddi
 .video{aspect-ratio:16/9;width:100%;border:0;border-radius:16px;background:#000;display:block}
 .cover{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;color:#fff;text-decoration:none;background:linear-gradient(#0f2740b3,#0f2740cc),url(../img/church.jpg) center 80%/cover}
 .cover svg{width:78px;margin-bottom:8px}.cover b{font-size:1.15em}.cover span{font-size:.86em}
+.guide h4{font-size:1em;font-weight:800;color:#ffd08a;margin:18px 0 0}
