@@ -1,0 +1,77 @@
+rules_version = '2';
+// 동부광성생명샘교회 앱 Firestore 보안 규칙
+// 읽기는 링크가 있는 누구나, 글쓰기는 기기마다 자동으로 생기는 익명 번호로 (회원 가입 없음)
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.get('email_verified', false) == true; }
+    function isOwner() { return verified() && request.auth.token.email == 'reau5789@gmail.com'; }
+    function isAdmin() { return isOwner() || (verified() && exists(/databases/$(db)/documents/admins/$(request.auth.token.email.lower()))); }
+    // 관리자가 [글쓰기 잠그기]를 켜면 일반 글쓰기가 모두 막힙니다
+    function open() { return !exists(/databases/$(db)/documents/config/main)
+                          || get(/databases/$(db)/documents/config/main).data.get('locked', false) == false; }
+    // 라운지 문지기 — 지금은 모두 열려 있습니다(링크만 있으면 입장).
+    // 나중에 로그인을 넣으면 이 한 줄만 바꿉니다. 예) 1~4라운지는 승인된 회원만:
+    //   return room == 'on' || isAdmin() || (signedIn() && exists(/databases/$(db)/documents/members/$(request.auth.uid))
+    //     && room in get(/databases/$(db)/documents/members/$(request.auth.uid)).data.rooms);
+    function canEnter(room) { return true; }
+    function canWrite() { return signedIn() && (isAdmin() || open()); }
+    function mine() { return signedIn() && resource.data.uid == request.auth.uid; }
+    function asMe() { return request.resource.data.uid == request.auth.uid; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function photoOk() { return asMe() && request.resource.data.src is string
+                             && request.resource.data.src.matches('data:image/jpeg;base64,.*')
+                             && request.resource.data.src.size() < 700000; }
+
+    match /config/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /admins/{email} {
+      allow read: if isAdmin() || (verified() && request.auth.token.email.lower() == email);
+      allow write: if isOwner();
+    }
+
+    match /news/{id} {
+      allow read: if true; allow write: if isAdmin();
+      match /photos/{n} { allow read: if true; allow create, update: if isAdmin() && photoOk(); allow delete: if isAdmin(); }
+    }
+    match /guides/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // 온라운지 참여 신청서: 누구나 낼 수 있지만, 보는 것은 관리자만
+    match /applies/{id} {
+      allow create: if signedIn() && asMe() && text(request.resource.data.name, 30) && text(request.resource.data.phone, 30)
+                    && request.resource.data.role.size() <= 30 && request.resource.data.prayer.size() <= 1000
+                    && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'prayer', 'uid', 'done', 'createdAt']);
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /rooms/{room}/posts/{id} {
+      function post() { return get(/databases/$(db)/documents/rooms/$(room)/posts/$(id)).data; }
+      allow read: if canEnter(room);
+      allow create: if room in ['1', '2', '3', '4', 'on'] && canWrite() && canEnter(room) && asMe()
+                    && text(request.resource.data.name, 20) && text(request.resource.data.body, 5000)
+                    && request.resource.data.keys().hasOnly(['kind', 'name', 'body', 'host', 'uid', 'photoCount', 'commentCount', 'amen', 'createdAt'])
+                    && request.resource.data.commentCount == 0 && request.resource.data.amen.size() == 0
+                    && (request.resource.data.get('host', false) == false || isAdmin());
+      allow update: if (canWrite() && canEnter(room) && mine() && changed().hasOnly(['kind', 'name', 'body', 'photoCount', 'updatedAt'])
+                          && text(request.resource.data.name, 20) && text(request.resource.data.body, 5000))
+                    || (signedIn() && canEnter(room) && changed().hasOnly(['amen'])
+                          && request.resource.data.amen.diff(resource.data.amen).affectedKeys().hasOnly([request.auth.uid]))
+                    || (signedIn() && canEnter(room) && changed().hasOnly(['commentCount'])
+                          && request.resource.data.commentCount - resource.data.commentCount in [1, -1]);
+      allow delete: if isAdmin() || mine();
+
+      match /photos/{n} {
+        allow read: if canEnter(room);
+        allow create, update: if canWrite() && canEnter(room) && n in ['0', '1', '2'] && photoOk() && post().uid == request.auth.uid;
+        allow delete: if isAdmin() || post().uid == request.auth.uid;
+      }
+      match /comments/{c} {
+        allow read: if canEnter(room);
+        allow create: if canWrite() && canEnter(room) && asMe() && text(request.resource.data.name, 20) && text(request.resource.data.body, 1000)
+                      && request.resource.data.keys().hasOnly(['name', 'body', 'uid', 'createdAt']);
+        allow delete: if isAdmin() || mine() || (signedIn() && post().uid == request.auth.uid);
+      }
+    }
+  }
+}
