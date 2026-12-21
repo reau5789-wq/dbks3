@@ -105,11 +105,11 @@
     const [news, guides, ...last] = await Promise.all([S.list('news', 20), S.list('guides', 1), ...ROOMS.map(r => gate(r) ? S.list(r, 1) : [])]);
     const lm = Object.fromEntries(ROOMS.map((r, i) => [r, last[i][0]])), g = guides[0];
     return {tab: 'home', title: '', narrow: false,
-      hero: `<header class="hero"><button class="btn small line size" data-act="size">${ic('text')}글자 크기</button><img src="img/logo.png" alt="동부광성생명샘교회" width="1100" height="162" style="height:auto;margin-top:44px"><p>살아있는 교회 · 살아나는 교회 · 살려내는 교회</p></header>`,
-      html: `<div class="home"><section class="wide"><div class="sec"><h2>우리 라운지</h2></div>${doors(lm)}</section>
+      hero: `<header class="hero"><button class="size" data-act="size" aria-label="글자 크기 바꾸기">${ic('text')}</button><div><img src="img/logo.png" alt="동부광성생명샘교회" width="1100" height="162"><p>살아있는 교회<br>살아나는 교회<br>살려내는 교회</p></div></header>`,
+      html: `<div class="home"><section class="wide welcome"><b>새로 등록하신 여러분을 진심으로 환영합니다.</b><p>교회에 등록한 직후 기존 소그룹에 바로 들어가기엔 조금 어색하고 부담스러우셨죠? 온(ON) 라운지에서는 편안한 대기실이자 휴식 공간입니다. 깊은 사생활 공유나 정기 모임의 부담 없이, 각자의 속도대로 교회에 천천히 스며들 수 있도록 돕습니다.</p><a href="#on">온(ON) 라운지 들어가기 ${ic('chev')}</a></section>
+        <section class="wide"><div class="sec"><h2>우리 라운지</h2></div>${doors(lm)}</section>
         <section><div class="sec"><h2>교회 소식</h2><a href="#news">모두 보기</a></div><div class="stack">${news.slice(0, 3).map(newsItem).join('') || empty('아직 올라온 소식이 없습니다.')}</div></section>
         <section><div class="sec"><h2>이번 주 소그룹 나눔</h2><a href="#guides">지난 나눔</a></div>${g ? `<a class="guide" href="#guide-${g.id}">${guideCard(g)}<span class="go">나눔 질문 보기</span></a>` : empty('이번 주 나눔을 준비하고 있습니다.')}</section>
-        <section class="wide"><a class="onband ton" href="#on"><span class="sun"></span><b>온(ON) 라운지</b><p>처음 오셨나요? 대답하지 않아도 괜찮은,<br>새가족을 위한 따뜻한 쉼터입니다.</p><span class="go">들어가 보기</span></a></section>
         <section><div class="sec"><h2>예배 시간</h2><a href="#worship">전체 안내</a></div><div class="card">${table(C.worship[0].rows)}</div></section>
         <section><div class="sec"><h2>예배 영상</h2><a href="#video">크게 보기</a></div>${video()}</section></div>${foot()}`};
   };
