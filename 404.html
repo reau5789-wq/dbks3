@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동부광성생명샘교회</title><meta name="robots" content="noindex">
+<script>
+/* 주소를 조금 틀리게 쳐도(대문자, 오타) 교회 앱으로 데려갑니다.
+   install 비슷한 글자가 있으면 설치 화면, 아니면 앱 첫 화면으로 갑니다. */
+(function () {
+  var p = location.pathname.toLowerCase(), base = '/dbks3/';
+  location.replace(base + (/inst|ins?tall|설치/.test(decodeURIComponent(p)) ? 'install.html' : ''));
+})();
+</script></head>
+<body style="font:18px sans-serif;text-align:center;padding:40px">잠시만 기다려 주세요… <a href="/dbks3/install.html">교회 앱 열기</a></body></html>
