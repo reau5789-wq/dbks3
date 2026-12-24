@@ -275,11 +275,8 @@
     kakao: () => {
       const id = C.church.kakao.split('/').pop(), web = C.church.kakao + '/chat', ua = navigator.userAgent;
       if (/Android/i.test(ua)) { location.href = 'intent://plusfriend/chat/' + id + '#Intent;scheme=kakaoplus;package=com.kakao.talk;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'; return; }
-      if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-        let gone = false; const off = () => { gone = true; }; document.addEventListener('visibilitychange', off, {once: true}); window.addEventListener('pagehide', off, {once: true});
-        location.href = 'kakaoplus://plusfriend/chat/' + id;
-        setTimeout(() => { if (!gone && !document.hidden) window.open(web, '_blank'); }, 1800); return;
-      }
+      /* 아이폰: 카카오가 안내하는 연결 화면(…/chat)을 열면 카카오톡 앱 대화창으로 넘어갑니다 */
+      if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { window.open(web, '_blank'); return; }
       window.open(web, '_blank', 'noopener');
     },
     'share-page': () => share(...page.share), 'share-app': () => share(C.appName + ' 앱', '가입 없이 주소만 누르면 열립니다.', ''),
@@ -288,7 +285,7 @@
     unshot: d => { shots.splice(+d.i, 1); drawShots(); },
     del: async d => { if (!await ask('이 글을 지울까요?\n지우면 되돌릴 수 없습니다.', '지우기')) return; const x = await S.get(d.path, d.id); if (x) await S.remove(d.path, x); toast('지웠습니다.'); go(d.to); },
     delc: async d => { if (!await ask('이 댓글을 지울까요?', '지우기')) return; await S.removeComment(d.r, d.id, d.c); render(); },
-    login: async () => { try { if (await S.adminLogin()) { toast(role() + '로 들어왔습니다.'); render(); } else toast('운영자로 등록되지 않은 계정입니다.'); } catch (e) { console.error(e); toast('로그인하지 못했습니다. 카카오톡 안이라면 크롬이나 사파리로 열어 주세요.'); } },
+    login: async () => { try { if (await S.adminLogin()) { toast(role() + '로 들어왔습니다.'); render(); } else toast('운영자로 등록되지 않은 계정입니다.'); } catch (e) { console.error(e); toast(/iPhone|iPad|iPod/i.test(navigator.userAgent) && (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? '아이폰 바탕화면 앱에서는 구글 로그인이 막힐 수 있습니다. Safari에서 앱 주소를 열어 로그인해 주세요.' : '로그인하지 못했습니다. 카카오톡 안이라면 크롬이나 사파리로 열어 주세요.'); } },
     logout: async () => { await S.adminLogout(); toast('로그아웃했습니다.'); go('more'); },
     lock: async () => { if (!S.isTop()) return; if (!conf.locked && !await ask('글쓰기를 잠글까요?\n관리자 말고는 글과 댓글을 쓸 수 없게 됩니다.', '잠그기')) return; await S.setConfig({locked: !conf.locked}); render(); },
     reset: async () => { if (!await ask('체험하며 쓴 글을 모두 지우고 처음 상태로 되돌릴까요?', '되돌리기')) return; await S.reset(); go('home'); },
