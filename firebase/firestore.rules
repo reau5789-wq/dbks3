@@ -47,17 +47,22 @@ service cloud.firestore {
     }
 
     match /rooms/{room}/posts/{id} {
+      function react(f) { return changed().hasOnly([f])
+                          && request.resource.data.get(f, {}).diff(resource.data.get(f, {})).affectedKeys().hasOnly([request.auth.uid]); }
       function post() { return get(/databases/$(db)/documents/rooms/$(room)/posts/$(id)).data; }
       allow read: if canEnter(room);
-      allow create: if room in ['1', '2', '3', '4', 'on'] && canWrite() && canEnter(room) && asMe()
+      allow create: if room in ['open', 'on'] && canWrite() && canEnter(room) && asMe()
                     && text(request.resource.data.name, 20) && text(request.resource.data.body, 5000)
-                    && request.resource.data.keys().hasOnly(['kind', 'name', 'body', 'host', 'uid', 'photoCount', 'commentCount', 'amen', 'createdAt'])
+                    && request.resource.data.keys().hasOnly(['kind', 'name', 'body', 'host', 'uid', 'photoCount', 'commentCount', 'amen', 'like', 'heart', 'createdAt'])
                     && request.resource.data.commentCount == 0 && request.resource.data.amen.size() == 0
+                    && request.resource.data.get('like', {}).size() == 0 && request.resource.data.get('heart', {}).size() == 0
                     && (request.resource.data.get('host', false) == false || isAdmin());
       allow update: if (canWrite() && canEnter(room) && mine() && changed().hasOnly(['kind', 'name', 'body', 'photoCount', 'updatedAt'])
                           && text(request.resource.data.name, 20) && text(request.resource.data.body, 5000))
-                    || (signedIn() && canEnter(room) && changed().hasOnly(['amen'])
-                          && request.resource.data.amen.diff(resource.data.amen).affectedKeys().hasOnly([request.auth.uid]))
+                    // 마음 표현(👍 like · 🙏 amen · ❤️ heart): 자기 표시만 켜고 끌 수 있습니다
+                    || (signedIn() && canEnter(room) && react('amen'))
+                    || (signedIn() && canEnter(room) && react('like'))
+                    || (signedIn() && canEnter(room) && react('heart'))
                     || (signedIn() && canEnter(room) && changed().hasOnly(['commentCount'])
                           && request.resource.data.commentCount - resource.data.commentCount in [1, -1]);
       allow delete: if isAdmin() || mine();

@@ -3,7 +3,7 @@
    ================================================================ */
 window.APP_CONFIG = {
   appName: '동부광성생명샘교회',
-  version: '1.6.0',
+  version: '2.0.0',
   copyright: 'ⓒ2026 Barista of Soul, All Rights Reserved.',
 
   /* 'demo' = 이 휴대폰(브라우저) 안에서만 저장되는 체험 모드
@@ -31,11 +31,12 @@ window.APP_CONFIG = {
      온(ON) 라운지는 새가족 공간이라 항상 열어 둡니다. */
   /* 라운지 (이름·섬김이·소개는 앱의 [관리자 › 라운지 정보]에서도 바꿀 수 있습니다) */
   lounges: [
-    {id: '1', name: '1라운지', access: 'open'},
-    {id: '2', name: '2라운지', access: 'open'},
-    {id: '3', name: '3라운지', access: 'open'},
-    {id: '4', name: '4라운지', access: 'open'}
+    {id: 'open', name: '오픈 라운지', access: 'open', intro: '성도 누구나 자유롭게 글을 남기는 곳입니다. 마음에 남은 말씀, 감사, 기도제목, 일상을 편하게 나눠 주세요.'}
   ],
+  /* 예전 1~4라운지에 올라온 글도 오픈 라운지에 함께 보여 줍니다 */
+  legacyRooms: ['1', '2', '3', '4'],
+  /* 글마다 누를 수 있는 마음 표현 (필드 이름, 그림, 이름) */
+  reactions: [['like', '👍', '좋아요'], ['amen', '🙏', '아멘'], ['heart', '❤️', '사랑해요']],
   /* 라운지 게시판 분류 */
   kinds: [
     {id: 'share', name: '말씀 나눔', hint: '말씀을 나누며 마음에 남은 것을 편하게 적어 주세요.'},
@@ -52,6 +53,8 @@ window.APP_CONFIG = {
     homepageNow: 'http://dbks3.dothome.co.kr',
     kakao: 'https://pf.kakao.com/_xaNXxan',
     youtube: 'https://www.youtube.com/@dbks3ch',
+    /* 교회 인스타그램 주소 (비워 두면 홈의 인스타그램 버튼이 숨고 홈페이지 버튼이 넓어집니다) */
+    instagram: 'https://www.instagram.com/dbks3ch/',
     /* 유튜브 채널 ID (UC로 시작). 이 채널의 '실시간 예배' 목록이 최신순으로 영상 상자에 나옵니다. */
     youtubeChannelId: 'UC1yHn1Ag6k6Gp-87dU2HdJA'
   },

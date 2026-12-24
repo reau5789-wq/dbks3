@@ -17,7 +17,7 @@
   function DemoStore() {
     const KEY = 'dbks_demo_v1', ME = 'me';
     const d = (days, h = 10) => { const x = new Date(); x.setDate(x.getDate() + days); x.setHours(h, 0, 0, 0); return x.toISOString(); };
-    const P = (id, kind, name, body, days, h, extra) => ({id, kind, name, body, uid: 'x' + id, photoCount: 0, commentCount: 0, amen: {}, createdAt: d(days, h), ...extra});
+    const P = (id, kind, name, body, days, h, extra) => ({id, kind, name, body, uid: 'x' + id, photoCount: 0, commentCount: 0, amen: {}, like: {}, heart: {}, createdAt: d(days, h), ...extra});
     const amen = n => Object.fromEntries(Array.from({length: n}, (_, i) => ['a' + i, true]));
     const seed = () => ({
       admin: false, locked: false, admins: [], photos: {}, applies: [
@@ -33,6 +33,7 @@
         {id: 'g1', title: '땅에서는 평화로다 (예시)', passage: '누가복음 2:8-14', body: '가장 먼저 기쁜 소식을 들은 사람은 밤새 양을 지키던 목자들이었습니다. 하나님은 평범한 일터로 찾아오십니다.', questions: ['천사가 목자들에게 전한 ‘큰 기쁨의 좋은 소식’은 무엇이었나요?', '목자들은 그 소식을 듣고 어떻게 반응했나요?'], lifeQuestions: ['이번 한 주, 내 일상 속에서 하나님이 찾아오셨다고 느낀 순간이 있었나요?', '함께 기도할 제목을 한 가지씩 나눠 주세요.'], createdAt: d(-3, 12)}
       ],
       rooms: {
+        'open': [P('pop1', 'free', '김집사', '성탄 예배 마치고 나오는데 하늘이 참 맑았습니다. 모두 메리 크리스마스! (예시)', 0, 13, {like: {a1: true, a2: true}, amen: {a1: true}, heart: {a3: true}})],
         '1': [P('p11', 'share', '김집사', '새벽에 가게 문을 열면서 “두려워하지 말라”는 말씀이 떠올랐습니다. 목자들처럼 제 자리에서 들은 말씀이라 더 감사했어요.', 0, 7, {amen: amen(6), commentCount: 1}), P('p12', 'meet', '박권사', '이번 주 모임은 주일 2부 예배 후 1층에서 있습니다. 귤 한 봉지씩 나눠 드려요.', -1, 20, {amen: amen(4)})],
         '2': [P('p21', 'prayer', '이권사', '손주가 이번 주에 시험을 봅니다. 떨지 않고 잘 치르도록 함께 기도해 주세요.', 0, 9, {amen: amen(9)})],
         '3': [P('p31', 'daily', '정집사', '퇴근길에 첫눈을 봤습니다. 다들 빙판길 조심하세요!', -1, 19, {amen: amen(5)})],
@@ -49,7 +50,7 @@
     try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     if (!db) db = seed();
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
-    const list = path => path === 'news' ? db.news : path === 'guides' ? db.guides : db.rooms[path];
+    const list = path => path === 'news' ? db.news : path === 'guides' ? db.guides : (db.rooms[path] = db.rooms[path] || []);
     const out = x => x ? clone(x) : null;
     const setPhotos = (id, a) => { if (a) db.photos[id] = a; };
     return {
@@ -62,11 +63,11 @@
       async setConfig(p) { Object.assign(db, p); save(); },
       async list(path, n) { return clone(list(path)).sort(path === 'news' ? byPin : byNew).slice(0, n || 100); },
       async get(path, id) { return out(list(path).find(x => x.id === id)); },
-      async add(path, x, photos) { const y = {...x, id: newId(), uid: ME, photoCount: (photos || []).length, createdAt: now()}; if (path !== 'news' && path !== 'guides') Object.assign(y, {amen: {}, commentCount: 0}); list(path).unshift(y); setPhotos(y.id, photos); save(); return y.id; },
+      async add(path, x, photos) { const y = {...x, id: newId(), uid: ME, photoCount: (photos || []).length, createdAt: now()}; if (path !== 'news' && path !== 'guides') Object.assign(y, {amen: {}, like: {}, heart: {}, commentCount: 0}); list(path).unshift(y); setPhotos(y.id, photos); save(); return y.id; },
       async update(path, item, patch, photos) { const y = list(path).find(x => x.id === item.id); Object.assign(y, patch, {updatedAt: now()}); if (photos) { y.photoCount = photos.length; setPhotos(y.id, photos); } save(); },
       async remove(path, item) { const a = list(path), i = a.findIndex(x => x.id === item.id); if (i >= 0) a.splice(i, 1); delete db.photos[item.id]; delete db.comments[item.id]; save(); },
       async photos(path, item) { return (db.photos[item.id] || []).slice(); },
-      async amen(room, id, on) { const p = list(room).find(x => x.id === id); p.amen = p.amen || {}; if (on) p.amen[ME] = true; else delete p.amen[ME]; save(); },
+      async react(room, id, f, on) { const p = list(room).find(x => x.id === id); p[f] = p[f] || {}; if (on) p[f][ME] = true; else delete p[f][ME]; save(); },
       async comments(room, id) { return clone(db.comments[id] || []); },
       async addComment(room, id, c) { (db.comments[id] = db.comments[id] || []).push({...c, id: newId(), uid: ME, createdAt: now()}); list(room).find(x => x.id === id).commentCount++; save(); },
       async removeComment(room, id, cid) { db.comments[id] = db.comments[id].filter(c => c.id !== cid); list(room).find(x => x.id === id).commentCount--; save(); },
@@ -129,7 +130,7 @@
       add: bust(async (path, x, photos) => {
         const uid = await ensure(), ref = col(path).doc(), ph = photos || [];
         const y = {...x, uid, photoCount: ph.length, createdAt: now()};
-        if (path !== 'news' && path !== 'guides') Object.assign(y, {amen: {}, commentCount: 0});
+        if (path !== 'news' && path !== 'guides') Object.assign(y, {amen: {}, like: {}, heart: {}, commentCount: 0});
         await ref.set(y); await putPhotos(ref, uid, ph); return ref.id;
       }),
       update: bust(async (path, item, patch, photos) => {
@@ -144,7 +145,7 @@
         await ref.delete();
       }),
       async photos(path, item) { return item.photoCount ? (await rows(col(path).doc(item.id).collection('photos'))).sort((a, b) => a.id - b.id).map(x => x.src) : []; },
-      amen: bust(async (room, id, on) => { const u = await ensure(); await col(room).doc(id).update({['amen.' + u]: on ? true : FV().delete()}); }),
+      react: bust(async (room, id, f, on) => { if (!['like', 'amen', 'heart'].includes(f)) return; const u = await ensure(); await col(room).doc(id).update({[f + '.' + u]: on ? true : FV().delete()}); }),
       async comments(room, id) { return rows(col(room).doc(id).collection('comments').orderBy('createdAt').limit(200)); },
       addComment: bust(async (room, id, c) => { const uid = await ensure(); await col(room).doc(id).collection('comments').add({...c, uid, createdAt: now()}); await col(room).doc(id).update({commentCount: FV().increment(1)}); }),
       removeComment: bust(async (room, id, cid) => { await col(room).doc(id).collection('comments').doc(cid).delete(); await col(room).doc(id).update({commentCount: FV().increment(-1)}); }),
@@ -159,7 +160,7 @@
         const o = {news: await rows(col('news')), guides: await rows(col('guides')), rooms: {}, comments: {}, photos: {}};
         const sub = async (path, a) => { for (const x of a) { if (x.photoCount) o.photos[x.id] = (await rows(col(path).doc(x.id).collection('photos'))).map(p => p.src); if (x.commentCount) o.comments[x.id] = await rows(col(path).doc(x.id).collection('comments')); } };
         await sub('news', o.news);
-        for (const r of C.lounges.map(l => l.id).concat('on')) { o.rooms[r] = await rows(col(r)); await sub(r, o.rooms[r]); }
+        for (const r of C.lounges.map(l => l.id).concat(C.legacyRooms || [], 'on')) { o.rooms[r] = await rows(col(r)); await sub(r, o.rooms[r]); }
         return o;
       }
     };

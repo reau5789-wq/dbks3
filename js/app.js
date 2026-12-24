@@ -34,13 +34,16 @@
     play: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>', chat: '<path d="M21 12a8 8 0 0 1-11.600 7.100L4 20.500l1.400-4.800A8 8 0 1 1 21 12z"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', book: '<path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>', phone: '<rect x="7" y="2.500" width="10" height="19" rx="2"/><path d="M11 18.500h2"/>'
   };
   const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-  const ROOMS = C.lounges.map(l => l.id);
-  const room = id => id === 'on' ? {id, name: '온(ON) 라운지'} : {...C.lounges.find(l => l.id === id), ...((conf.lounges || {})[id] || {})};
-  const tone = id => id === 'on' ? 'ton' : 't' + id;
-  const kind = id => (C.kinds.find(k => k.id === id) || {word: {name: '주중 묵상'}, notice: {name: '교회 광고'}}[id] || {}).name || '';
+  const ROOMS = C.lounges.map(l => l.id), OPEN = ROOMS[0], LEGACY = C.legacyRooms || [];
+  const isRoom = r => r === 'on' || ROOMS.includes(r) || LEGACY.includes(r);
+  const room = id => id === 'on' ? {id, name: '온(ON) 라운지'} : {...C.lounges[0], ...((conf.lounges || {})[OPEN] || {})};
+  const tone = id => id === 'on' ? 'ton' : 't1';
+  const kind = id => ({word: '주중 묵상', notice: '교회 광고'})[id] || '';
+  const tagOf = p => kind(p.kind) ? `<span class="tag ${p.host ? 'host' : ''}">${kind(p.kind)}</span>` : '';
   const canEdit = x => S.isAdmin() || (S.uid() && x.uid === S.uid());
   const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
-  const roomHash = id => id === 'on' ? 'on' : 'lounge-' + id;
+  const roomHash = id => id === 'on' ? 'on' : 'open';
+  const tabOf = r => r === 'on' ? 'on' : 'open';
 
   /* 라운지 문지기 — 나중에 로그인을 넣을 자리입니다.
      라운지의 access 가 'member' 이고 아직 로그인하지 않았으면 들어가기 전에 안내 화면을 보여 줍니다. */
@@ -73,7 +76,7 @@
   });
 
   /* ---------- 틀 ---------- */
-  const TABS = [['home', 'home', '홈'], ['news', 'news', '교회소식'], ['lounges', 'door', '라운지'], ['on', 'cup', '온라운지'], ['more', 'more', '더보기']];
+  const TABS = [['home', 'home', '홈'], ['news', 'news', '교회소식'], ['open', 'door', '오픈라운지'], ['on', 'cup', '온라운지'], ['more', 'more', '더보기']];
   const page = (o) => {
     $app.innerHTML = (o.hero || `<header class="top ${o.tone || ''}"><div>${o.back ? `<button data-act="back" data-to="${o.back}" aria-label="뒤로">${ic('back')}</button>` : ''}<h1>${esc(o.title)}</h1>${o.share ? `<button data-act="share-page" aria-label="이 화면 공유">${ic('share')}</button>` : ''}<button data-act="size" aria-label="글자 크기 바꾸기">${ic('text')}</button></div></header>`)
       + (DEMO ? '<div class="demo">체험판 · 예시 글입니다. 쓰신 글은 이 기기에만 남습니다.</div>' : '')
@@ -85,11 +88,16 @@
   const empty = t => `<p class="empty">${t}</p>`;
   const lockNote = () => conf.locked ? '<p class="note">지금은 글쓰기를 잠시 쉬고 있습니다. 읽기는 그대로 하실 수 있습니다.</p>' : '';
   const canWrite = () => !conf.locked || S.isAdmin();
-  const newsItem = n => `<a class="item" href="#news-${n.id}"><span class="meta">${n.pinned ? '<span class="tag pin">꼭 보세요</span>' : ''}<span class="tag">${esc(n.kind)}</span>${day(n.createdAt)}${fresh(n.createdAt) ? '<span class="tag new">새 글</span>' : ''}</span><b>${esc(n.title)}</b><span class="clamp">${esc(n.body)}</span></a>`;
-  const postItem = (r, p) => `<article class="card"><a href="#post-${r}-${p.id}" style="color:inherit;text-decoration:none;display:block"><span class="meta"><span class="tag ${p.host ? 'host' : ''}">${kind(p.kind)}</span><strong>${esc(p.name)}</strong>${ago(p.createdAt)}</span><span class="clamp body" style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</span></a><div class="foot">${amenBtn(r, p)}<a class="btn line small" href="#post-${r}-${p.id}">${ic('chat')}댓글 ${p.commentCount || 0}</a>${p.photoCount ? `<a class="btn line small" href="#post-${r}-${p.id}">${ic('cam')}사진 ${p.photoCount}장</a>` : ''}</div></article>`;
-  const amenBtn = (r, p) => { const a = p.amen || {}, on = !!(S.uid() && a[S.uid()]); return `<button class="btn line small" data-act="amen" data-r="${r}" data-id="${p.id}" aria-pressed="${on}">${ic('hand')}아멘 <span>${Object.keys(a).length}</span></button>`; };
+  const newsItem = n => `<a class="item" href="#news-${n.id}"><span class="meta">${n.pinned ? '<span class="tag pin">꼭 보세요</span>' : ''}${day(n.createdAt)}${fresh(n.createdAt) ? '<span class="tag new">새 글</span>' : ''}</span><b>${esc(n.title)}</b><span class="clamp">${esc(n.body)}</span></a>`;
+  const postItem = (r, p) => `<article class="card"><a href="#post-${r}-${p.id}" style="color:inherit;text-decoration:none;display:block"><span class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}</span><span class="clamp body" style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</span></a><div class="foot">${reacts(r, p)}<a class="btn line small" href="#post-${r}-${p.id}">${ic('chat')}댓글 ${p.commentCount || 0}</a>${p.photoCount ? `<a class="btn line small" href="#post-${r}-${p.id}">${ic('cam')}사진 ${p.photoCount}장</a>` : ''}</div></article>`;
+  /* 마음 표현 버튼: 👍 좋아요 · 🙏 아멘 · ❤️ 사랑해요 — 한 사람이 버튼마다 한 번씩 누르고, 다시 누르면 취소됩니다 */
+  const reacts = (r, p) => C.reactions.map(([f, e, n]) => { const a = p[f] || {}, on = !!(S.uid() && a[S.uid()]); return `<button class="btn line small react" data-act="react" data-f="${f}" data-r="${r}" data-id="${p.id}" aria-pressed="${on}" aria-label="${n}"><i aria-hidden="true">${e}</i><span>${Object.keys(a).length}</span></button>`; }).join('');
   const doors = last => `<div class="doors">${C.lounges.map(({id}) => { const r = room(id), l = last && last[id]; return `<a class="door t${id} ${ls.get('my') === id ? 'my' : ''}" href="#lounge-${id}">${l && fresh(l.createdAt) ? '<em>새 글</em>' : ''}<i>${id}</i><hr><b>${esc(r.name)}</b><span>${ls.get('my') === id ? '내 라운지' : r.host ? '섬김이 ' + esc(r.host) : l ? ago(l.createdAt) + ' 나눔' : '들어가기'}</span></a>`; }).join('')}</div>`;
   const guideCard = (g, full) => `<span class="ref">${esc(g.passage)}</span><h3>${esc(g.title)}</h3><p class="${full ? 'body' : ''}">${esc(g.body)}</p>${full ? qList('내용 이해 질문', g.questions) + qList('삶의 나눔 질문', g.lifeQuestions) : ''}`;
+  /* 홈의 소그룹 나눔: 제목만 보이고 누르면 펼쳐집니다 */
+  const guideFold = g => `<details class="guide fold"><summary><span class="ref">${esc(g.passage)}</span><h3>${esc(g.title)}</h3><span class="more">눌러서 펼치기</span></summary>${guideCard(g, true).replace(/^<span class="ref">.*?<\/span><h3>.*?<\/h3>/, '')}<a class="go" href="#write-${OPEN}">오픈 라운지에 나눔 남기기</a></details>`;
+  const openList = async n => { const all = await Promise.all([OPEN, ...LEGACY].map(r => S.list(r, n).then(a => a.map(p => ({...p, room: r}))).catch(() => []))); return all.flat().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, n || 200); };
+  const links2 = () => `<div class="two"><a class="btn line" href="${C.church.homepageNow}" target="_blank" rel="noopener">${ic('map')}교회 홈페이지</a>${C.church.instagram ? `<a class="btn line insta" href="${esc(C.church.instagram)}" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></svg>인스타그램</a>` : ''}</div>`;
   const qList = (t, a) => a && a.length ? `<h4>${t}</h4><ol>${a.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : '';
   /* 예배 영상 상자: 채널 ID(UC…)의 앞 두 글자를 UULV로 바꾸면 그 채널의 '실시간 예배' 목록이 됩니다.
      (UU로 바꾸면 쇼츠까지 섞인 전체 목록) claude.ai 체험판은 유튜브 재생을 막으므로 같은 크기의 상자를 누르면 유튜브가 열립니다. */
@@ -102,54 +110,49 @@
   /* ---------- 화면 ---------- */
   const V = {};
   V.home = async () => {
-    const [news, guides, ...last] = await Promise.all([S.list('news', 20), S.list('guides', 1), ...ROOMS.map(r => gate(r) ? S.list(r, 1) : [])]);
-    const lm = Object.fromEntries(ROOMS.map((r, i) => [r, last[i][0]])), g = guides[0];
-    return {tab: 'home', title: '', narrow: false,
+    const [news, guides, last] = await Promise.all([S.list('news', 20), S.list('guides', 1), gate(OPEN) ? openList(1) : []]);
+    const g = guides[0], l = last[0], r = room(OPEN);
+    return {tab: 'home', title: '',
       hero: `<header class="hero"><button class="size" data-act="size" aria-label="글자 크기 바꾸기">${ic('text')}</button><div><img src="img/logo.png" alt="동부광성생명샘교회" width="1100" height="162"><p>살아있는 교회<br>살아나는 교회<br>살려내는 교회</p></div></header>`,
-      html: `<div class="home"><section class="wide welcome"><b>새로 등록하신 여러분을 진심으로 환영합니다.</b><p>교회에 등록한 직후 기존 소그룹에 바로 들어가기엔 조금 어색하고 부담스러우셨죠? 온(ON) 라운지에서는 편안한 대기실이자 휴식 공간입니다. 깊은 사생활 공유나 정기 모임의 부담 없이, 각자의 속도대로 교회에 천천히 스며들 수 있도록 돕습니다.</p><a href="#on">온(ON) 라운지 들어가기 ${ic('chev')}</a></section>
-        <section class="wide"><div class="sec"><h2>우리 라운지</h2></div>${doors(lm)}</section>
+      html: `<div class="home"><section class="welcome"><b>새로 등록하신 여러분을 진심으로 환영합니다.</b><p>교회에 등록한 직후 기존 소그룹에 바로 들어가기엔 조금 어색하고 부담스러우셨죠? 온(ON) 라운지에서는 편안한 대기실이자 휴식 공간입니다. 깊은 사생활 공유나 정기 모임의 부담 없이, 각자의 속도대로 교회에 천천히 스며들 수 있도록 돕습니다.</p><a href="#on">온(ON) 라운지 들어가기 ${ic('chev')}</a></section>
         <section><div class="sec"><h2>교회 소식</h2><a href="#news">모두 보기</a></div><div class="stack">${news.slice(0, 3).map(newsItem).join('') || empty('아직 올라온 소식이 없습니다.')}</div></section>
-        <section><div class="sec"><h2>이번 주 소그룹 나눔</h2><a href="#guides">지난 나눔</a></div>${g ? `<a class="guide" href="#guide-${g.id}">${guideCard(g)}<span class="go">나눔 질문 보기</span></a>` : empty('이번 주 나눔을 준비하고 있습니다.')}</section>
-        <section><div class="sec"><h2>예배 시간</h2><a href="#worship">전체 안내</a></div><div class="card">${table(C.worship[0].rows)}</div></section>
-        <section><div class="sec"><h2>예배 영상</h2><a href="#video">크게 보기</a></div>${video()}</section></div>${foot()}`};
+        <section><div class="sec"><h2>이번 주 소그룹 나눔</h2><a href="#guides">지난 나눔</a></div>${g ? guideFold(g) : empty('이번 주 나눔을 준비하고 있습니다.')}</section>
+        <section><a class="openbar" href="#open"><span class="dr" aria-hidden="true">${ic('door')}</span><span><b>${esc(r.name)}</b><small>${l ? `${ago(l.createdAt)} ${esc(l.name)}님이 글을 남겼습니다` : '누구나 자유롭게 글을 남기는 곳'}</small></span>${l && fresh(l.createdAt) ? '<em>새 글</em>' : ''}${ic('chev')}</a></section>
+        <section><div class="sec"><h2>예배 영상</h2><a href="#video">크게 보기</a></div>${video()}${links2()}</section>
+        <section><div class="sec"><h2>예배 시간</h2><a href="#worship">전체 안내</a></div><div class="card">${table(C.worship[0].rows)}</div></section></div>${foot()}`};
   };
   const table = rows => `<table>${rows.map(r => `<tr><th>${r[0]}</th><td>${r[1]}<br>${r[2]}</td></tr>`).join('')}</table>`;
   const foot = () => `<p class="fine">${C.appName}<br>${C.church.address}<br>${C.copyright}</p>`;
 
   V.news = async () => {
-    const k = ls.get('nk', ''), a = await S.list('news');
-    return {tab: 'news', title: '교회 소식', share: ['교회 소식', '', 'news'], html: `${S.isAdmin() ? `<a class="btn full" href="#news-new">${ic('pen')}소식 올리기</a>` : ''}<div class="seg">${['', ...C.newsKinds].map(x => `<button data-act="seg" data-k="nk" data-v="${x}" aria-pressed="${k === x}">${x || '전체'}</button>`).join('')}</div><div class="stack">${a.filter(n => !k || n.kind === k).map(newsItem).join('') || empty('이 분류에는 아직 소식이 없습니다.')}</div>`};
+    const a = await S.list('news');
+    return {tab: 'news', title: '교회 소식', share: ['교회 소식', '', 'news'], html: `${S.isAdmin() ? `<a class="btn full" href="#news-new">${ic('pen')}소식 올리기</a><br><br>` : ''}<div class="stack">${a.map(newsItem).join('') || empty('아직 올라온 소식이 없습니다.')}</div>`};
   };
   const pics = a => a.length ? `<div class="pics">${a.map((s, i) => `<img src="${esc(s)}" alt="첨부 사진 ${i + 1}">`).join('')}</div>` : '';
   const gone = (tab, back) => ({tab, title: '글을 찾을 수 없습니다', back, html: empty('지워졌거나 주소가 바뀐 글입니다.')});
   V.newsView = async id => {
     const n = await S.get('news', id); if (!n) return gone('news', 'news');
-    return {tab: 'news', title: '교회 소식', back: 'news', share: [n.title, n.body.slice(0, 120), 'news-' + id], html: `<article class="card"><p class="meta"><span class="tag">${esc(n.kind)}</span>${day(n.createdAt)}</p><h2>${esc(n.title)}</h2><br><p class="body">${esc(n.body)}</p>${pics(await S.photos('news', n))}<div class="foot"><button class="btn" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>${S.isAdmin() ? `<a class="btn line" href="#newsedit-${id}">수정</a><button class="btn bad" data-act="del" data-path="news" data-id="${id}" data-to="news">삭제</button>` : ''}</div></article>`};
+    return {tab: 'news', title: '교회 소식', back: 'news', share: [n.title, n.body.slice(0, 120), 'news-' + id], html: `<article class="card"><p class="meta">${day(n.createdAt)}</p><h2>${esc(n.title)}</h2><br><p class="body">${esc(n.body)}</p>${pics(await S.photos('news', n))}<div class="foot"><button class="btn" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>${S.isAdmin() ? `<a class="btn line" href="#newsedit-${id}">수정</a><button class="btn bad" data-act="del" data-path="news" data-id="${id}" data-to="news">삭제</button>` : ''}</div></article>`};
   };
 
   V.guides = async () => {
     const a = await S.list('guides');
-    return {tab: 'lounges', title: '소그룹 나눔', back: 'lounges', html: `${S.isAdmin() ? `<a class="btn full" href="#guide-new">${ic('pen')}이번 주 나눔 올리기</a><br><br>` : ''}<div class="stack">${a.map(g => `<a class="item" href="#guide-${g.id}"><span class="meta">${day(g.createdAt)}<span class="tag">${esc(g.passage)}</span></span><b>${esc(g.title)}</b></a>`).join('') || empty('아직 올라온 나눔이 없습니다.')}</div>`};
+    return {tab: 'home', title: '소그룹 나눔', back: 'home', html: `${S.isAdmin() ? `<a class="btn full" href="#guide-new">${ic('pen')}이번 주 나눔 올리기</a><br><br>` : ''}<div class="stack">${a.map(g => `<a class="item" href="#guide-${g.id}"><span class="meta">${day(g.createdAt)}<span class="tag">${esc(g.passage)}</span></span><b>${esc(g.title)}</b></a>`).join('') || empty('아직 올라온 나눔이 없습니다.')}</div>`};
   };
   V.guideView = async id => {
-    const g = await S.get('guides', id); if (!g) return gone('lounges', 'guides');
-    const my = ls.get('my');
-    return {tab: 'lounges', title: '소그룹 나눔', back: 'guides', share: ['소그룹 나눔 · ' + g.title, g.passage, 'guide-' + id], html: `<article class="guide">${guideCard(g, true)}</article><br><div class="sec"><h2>내 라운지에 나눔 남기기</h2></div><div class="ask">${C.lounges.map(({id: r}) => `<a class="btn t${r} ${my === r ? 'full' : ''}" href="#write-${r}">${esc(room(r).name)}</a>`).join('')}</div><div class="foot"><button class="btn line" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>${S.isAdmin() ? `<a class="btn line" href="#guideedit-${id}">수정</a><button class="btn bad" data-act="del" data-path="guides" data-id="${id}" data-to="guides">삭제</button>` : ''}</div>`};
+    const g = await S.get('guides', id); if (!g) return gone('home', 'guides');
+    return {tab: 'home', title: '소그룹 나눔', back: 'guides', share: ['소그룹 나눔 · ' + g.title, g.passage, 'guide-' + id], html: `<article class="guide">${guideCard(g, true)}</article><br><a class="btn full" href="#write-${OPEN}">${ic('pen')}오픈 라운지에 나눔 남기기</a><div class="foot"><button class="btn line" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>${S.isAdmin() ? `<a class="btn line" href="#guideedit-${id}">수정</a><button class="btn bad" data-act="del" data-path="guides" data-id="${id}" data-to="guides">삭제</button>` : ''}</div>`};
   };
 
-  V.lounges = async () => {
-    const [guides, ...last] = await Promise.all([S.list('guides', 1), ...ROOMS.map(r => gate(r) ? S.list(r, 1) : [])]), g = guides[0];
-    return {tab: 'lounges', title: '라운지', narrow: false, html: `${doors(Object.fromEntries(ROOMS.map((r, i) => [r, last[i][0]])))}<br>${g ? `<a class="guide" href="#guide-${g.id}"><b>이번 주 소그룹 나눔</b><br>${guideCard(g)}<span class="go">나눔 질문 보기</span></a>` : ''}`};
+  V.open = async () => {
+    const r = room(OPEN);
+    if (!gate(OPEN)) return {tab: 'open', title: r.name, html: `<div class="empty"><b>${esc(r.name)}는 성도님들의 공간입니다</b><br>로그인 후 들어오실 수 있습니다.</div>`};
+    const a = await openList(200);
+    return {tab: 'open', title: r.name, tone: 't1', share: [`동부광성생명샘교회 ${r.name}`, '아래 주소를 누르면 바로 들어옵니다.', 'open'],
+      fab: canWrite() ? `<button class="btn write t1" data-act="go" data-to="write-${OPEN}">${ic('pen')}글쓰기</button>` : '',
+      html: `${r.intro ? `<div class="card"><p class="body">${esc(r.intro)}</p>${r.host ? `<p class="meta">섬김이 <strong>${esc(r.host)}</strong></p>` : ''}</div><br>` : ''}${lockNote()}<div class="stack">${a.map(p => postItem(p.room, p)).join('') || empty('아직 글이 없습니다.<br>첫 글을 남겨 주세요.')}</div>`};
   };
-  V.lounge = async id => {
-    const r = room(id); if (!ROOMS.includes(id)) return gone('lounges', 'lounges');
-    if (!gate(id)) return {tab: 'lounges', title: r.name, back: 'lounges', tone: tone(id), html: `<div class="empty"><b>${esc(r.name)} 식구들의 공간입니다</b><br>로그인 후 들어오실 수 있습니다.</div>`};
-    const k = ls.get('lk', ''), all = await S.list(id), a = all.filter(p => !k || p.kind === k), my = ls.get('my') === id;
-    return {tab: 'lounges', title: r.name, back: 'lounges', tone: tone(id), share: [`동부광성생명샘교회 ${r.name}`, '아래 주소를 누르면 바로 들어옵니다.', 'lounge-' + id],
-      fab: canWrite() ? `<button class="btn write ${tone(id)}" data-act="go" data-to="write-${id}">${ic('pen')}글쓰기</button>` : '',
-      html: `${r.intro || r.host ? `<div class="card"><p class="body">${esc(r.intro || '')}</p>${r.host ? `<p class="meta">섬김이 <strong>${esc(r.host)}</strong></p>` : ''}</div><br>` : ''}<div class="foot" style="margin-top:0"><button class="btn line small" data-act="my" data-id="${id}" aria-pressed="${my}">${ic('home')}${my ? '내 라운지입니다' : '내 라운지로 정하기'}</button><a class="btn line small" href="#guides">${ic('book')}이번 주 나눔</a></div>
-        <div class="seg">${[{id: '', name: '전체'}, ...C.kinds].map(x => `<button data-act="seg" data-k="lk" data-v="${x.id}" aria-pressed="${k === x.id}">${x.name}</button>`).join('')}</div>${lockNote()}<div class="stack">${a.map(p => postItem(id, p)).join('') || empty('아직 글이 없습니다.<br>첫 나눔을 남겨 주세요.')}</div>`};
-  };
+  V.lounges = V.open; V.lounge = () => V.open();
 
   const ASKS = ['주말에 먹은 맛있는 음식은', '요즘 자주 듣는 찬양은', '설교 중 기억에 남는 한 문장은'];
   V.on = async () => {
@@ -164,11 +167,11 @@
   };
 
   V.post = async (r, id) => {
-    if (r !== 'on' && !ROOMS.includes(r)) return gone('lounges', 'lounges');
-    if (!gate(r)) return V.lounge(r);
-    const p = await S.get(r, id), b = roomHash(r); if (!p) return gone(r === 'on' ? 'on' : 'lounges', b);
+    if (!isRoom(r)) return gone('open', 'open');
+    if (!gate(r === 'on' ? 'on' : OPEN)) return V.open();
+    const p = await S.get(r, id), b = roomHash(r); if (!p) return gone(tabOf(r), b);
     const [ph, cs] = await Promise.all([S.photos(r, p), S.comments(r, id)]);
-    return {tab: r === 'on' ? 'on' : 'lounges', title: room(r).name, back: b, tone: tone(r), html: `<article class="card"><p class="meta"><span class="tag ${p.host ? 'host' : ''}">${kind(p.kind)}</span><strong>${esc(p.name)}</strong>${ago(p.createdAt)}${p.updatedAt ? ' · 고침' : ''}</p><p class="body">${esc(p.body)}</p>${pics(ph)}<div class="foot">${amenBtn(r, p)}${canEdit(p) ? `${p.uid === S.uid() ? `<a class="btn line small" href="#edit-${r}-${id}">수정</a>` : ''}<button class="btn bad small" data-act="del" data-path="${r}" data-id="${id}" data-to="${b}">삭제</button>` : ''}</div></article>
+    return {tab: tabOf(r), title: room(r).name, back: b, tone: tone(r), html: `<article class="card"><p class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}${p.updatedAt ? ' · 고침' : ''}</p><p class="body">${esc(p.body)}</p>${pics(ph)}<div class="foot">${reacts(r, p)}${canEdit(p) ? `${p.uid === S.uid() ? `<a class="btn line small" href="#edit-${r}-${id}">수정</a>` : ''}<button class="btn bad small" data-act="del" data-path="${r}" data-id="${id}" data-to="${b}">삭제</button>` : ''}</div></article>
       <br><div class="sec"><h2>댓글 ${cs.length}</h2></div>${cs.length ? `<div class="card">${cs.map(c => `<div class="cmt"><p class="meta"><strong>${esc(c.name)}</strong>${ago(c.createdAt)}${canEdit(c) ? `<button class="btn line small" data-act="delc" data-r="${r}" data-id="${id}" data-c="${c.id}">삭제</button>` : ''}</p><p style="white-space:pre-wrap">${esc(c.body)}</p></div>`).join('')}</div><br>` : ''}
       ${canWrite() ? `<form class="card" data-form="comment" data-r="${r}" data-id="${id}" data-draft><label>이름<input id="c-name" name="name" maxlength="20" required value="${esc(ls.get('name', ''))}" placeholder="예) 김집사"></label><label>댓글<textarea id="c-body" class="s" name="body" maxlength="1000" required placeholder="짧은 한마디도 힘이 됩니다."></textarea></label><button class="btn full">댓글 남기기</button></form>` : lockNote()}`};
   };
@@ -178,19 +181,19 @@
   const drawShots = () => { const t = document.getElementById('thumbs'); if (t) t.innerHTML = shots.map((s, i) => `<div><img src="${esc(s)}" alt="고른 사진 ${i + 1}"><button type="button" data-act="unshot" data-i="${i}" aria-label="사진 ${i + 1} 빼기">×</button></div>`).join(''); };
 
   V.write = async (r, opt, item) => {
-    const on = r === 'on'; if (!on && !ROOMS.includes(r)) return gone('lounges', 'lounges');
-    if (!gate(r)) return V.lounge(r);
-    if (!canWrite()) return {tab: 'lounges', title: '글쓰기', back: roomHash(r), html: lockNote()};
+    const on = r === 'on'; if (!isRoom(r)) return gone('open', 'open');
+    if (!gate(on ? 'on' : OPEN)) return V.open();
+    if (!canWrite()) return {tab: tabOf(r), title: '글쓰기', back: roomHash(r), html: lockNote()};
     const host = item ? !!item.host : on && opt === 'host'; if (host && !S.isAdmin()) return V.admin();
     shots = item ? await S.photos(r, item) : [];
-    const kinds = host ? [{id: 'word', name: '주중 묵상'}, {id: 'notice', name: '교회 광고'}] : on ? [] : C.kinds, cur = item ? item.kind : kinds[0] && kinds[0].id, qi = +opt;
-    return {tab: on ? 'on' : 'lounges', title: item ? '글 고치기' : room(r).name + ' 글쓰기', back: item ? `post-${r}-${item.id}` : roomHash(r), tone: tone(r),
+    const kinds = host ? [{id: 'word', name: '주중 묵상'}, {id: 'notice', name: '교회 광고'}] : [], cur = item ? item.kind : kinds[0] && kinds[0].id, qi = +opt;
+    return {tab: tabOf(r), title: item ? '글 고치기' : room(r).name + ' 글쓰기', back: item ? `post-${r}-${item.id}` : roomHash(r), tone: tone(r),
       html: `<form data-form="post" data-r="${r}" data-id="${item ? item.id : ''}" data-host="${host ? 1 : ''}" data-draft>${kinds.length ? `<div role="group" aria-label="분류"><span class="lab">어떤 글인가요?</span><div class="seg" style="margin:8px 0 0">${kinds.map(k => `<button type="button" data-act="kind" data-v="${k.id}" data-h="${k.hint || ''}" aria-pressed="${k.id === cur}">${k.name}</button>`).join('')}</div><input type="hidden" id="f-kind" name="kind" value="${cur}"></div>` : ''}
         <label>이름<input id="f-name" name="name" maxlength="20" required value="${esc(item ? item.name : host ? '온라운지 호스트' : ls.get('name', ''))}" placeholder="예) 김집사 · 별명도 괜찮습니다"></label>
         <label>내용<textarea id="f-body" name="body" maxlength="5000" required placeholder="${kinds[0] && kinds[0].hint || '짧은 한 줄도 좋습니다.'}">${esc(item ? item.body : on && qi ? ASKS[qi - 1] + ' ' : '')}</textarea></label>${photoField()}
         <p class="note">링크가 있는 분은 누구나 볼 수 있는 글입니다. 전화번호, 병명, 다른 분의 사정처럼 조심스러운 내용은 적지 말아 주세요.</p><button class="btn full">${item ? '고친 내용 저장' : '올리기'}</button></form>`, after: drawShots};
   };
-  V.edit = async (r, id) => { if (r !== 'on' && !ROOMS.includes(r)) return gone('lounges', 'lounges'); const p = await S.get(r, id); return p && canEdit(p) ? V.write(r, '', p) : gone('lounges', roomHash(r)); };
+  V.edit = async (r, id) => { if (!isRoom(r)) return gone('open', 'open'); const p = await S.get(r, id); return p && canEdit(p) ? V.write(r, '', p) : gone('open', roomHash(r)); };
 
   V.apply = async () => ({tab: 'on', title: '온(ON) 라운지 신청', back: 'on', tone: 'ton', html: `<p class="body">카카오톡 채팅방으로 운영되는 편안한 쉼터입니다. 적어 주신 연락처로 초대 링크를 보내 드립니다.</p><br>${DEMO ? '<p class="note">체험판에서는 신청서가 교회로 가지 않습니다. 실제 연락처는 적지 말아 주세요.</p><br>' : ''}<form data-form="apply"><label>이름<input id="a-name" name="name" maxlength="30" required autocomplete="name"></label><label>직분 <small>(없으면 비워 두세요)</small><input id="a-role" name="role" maxlength="30" placeholder="예) 성도, 집사"></label><label>연락처<input id="a-phone" name="phone" type="tel" inputmode="tel" maxlength="30" required placeholder="010-0000-0000"></label><label>기도제목 <small>(안 적으셔도 됩니다)</small><textarea id="a-prayer" class="s" name="prayer" maxlength="1000"></textarea></label><label class="check"><input type="checkbox" id="a-ok" required><span>초대 링크를 보내기 위해 이름·직분·연락처·기도제목을 교회가 받아 보는 것에 동의합니다. 관리자만 볼 수 있고, 안내가 끝나면 지웁니다. <a href="privacy.html" target="_blank">자세히 보기</a></span></label><button class="btn full">신청하기</button></form>`});
 
@@ -207,21 +210,21 @@
   V.admin = async () => {
     if (!S.isAdmin()) return {tab: 'more', title: '관리자', back: 'more', html: `<div class="card"><p class="body">소식을 올리고 라운지를 돌보는 분들을 위한 화면입니다. 읽거나 나눔을 쓰실 때는 로그인이 필요 없습니다.</p><br><button class="btn full" data-act="login">${DEMO ? '관리자 화면 체험하기' : '구글 계정으로 로그인'}</button></div>`};
     const ap = (await S.applies()).filter(a => !a.done).length, top = S.isTop();
-    return {tab: 'more', title: role(), back: 'more', html: `<div class="links">${link('news-new', 'news', '교회 소식 올리기', '주보를 사진으로 찍어 올려도 됩니다')}${link('guide-new', 'book', '이번 주 소그룹 나눔 올리기')}${link('write-on-host', 'cup', '온라운지 광고·묵상 올리기', '일주일에 2~3회')}${link('applies', 'pen', '온라운지 신청서', ap ? `새 신청 ${ap}건` : '새 신청이 없습니다')}${top ? `${link('loungeinfo', 'door', '라운지 정보', '이름, 섬김이, 소개 글')}${link('admins', 'lock', '운영자 지정·해제')}<button data-act="lock">${ic('lock')}<span>${conf.locked ? '글쓰기 다시 열기' : '글쓰기 잠그기'}<small>${conf.locked ? '지금은 관리자만 쓸 수 있습니다' : '장난 글이 올라올 때 잠시 막아 둡니다'}</small></span></button><button data-act="backup">${ic('news')}<span>전체 자료 백업<small>한 달에 한 번 권합니다. 신청서는 들어가지 않습니다</small></span></button>` : ''}</div><br><p class="fine">${esc(S.adminEmail())}</p><button class="btn line full" data-act="logout">관리자 로그아웃</button>${DEMO ? '<br><br><button class="btn line full" data-act="reset">체험 자료 처음으로 되돌리기</button>' : ''}`};
+    return {tab: 'more', title: role(), back: 'more', html: `<div class="links">${link('news-new', 'news', '교회 소식 올리기', '주보를 사진으로 찍어 올려도 됩니다')}${link('guide-new', 'book', '이번 주 소그룹 나눔 올리기')}${link('write-on-host', 'cup', '온라운지 광고·묵상 올리기', '일주일에 2~3회')}${link('applies', 'pen', '온라운지 신청서', ap ? `새 신청 ${ap}건` : '새 신청이 없습니다')}${top ? `${link('loungeinfo', 'door', '오픈 라운지 정보', '이름, 섬김이, 소개 글')}${link('admins', 'lock', '운영자 지정·해제')}<button data-act="lock">${ic('lock')}<span>${conf.locked ? '글쓰기 다시 열기' : '글쓰기 잠그기'}<small>${conf.locked ? '지금은 관리자만 쓸 수 있습니다' : '장난 글이 올라올 때 잠시 막아 둡니다'}</small></span></button><button data-act="backup">${ic('news')}<span>전체 자료 백업<small>한 달에 한 번 권합니다. 신청서는 들어가지 않습니다</small></span></button>` : ''}</div><br><p class="fine">${esc(S.adminEmail())}</p><button class="btn line full" data-act="logout">관리자 로그아웃</button>${DEMO ? '<br><br><button class="btn line full" data-act="reset">체험 자료 처음으로 되돌리기</button>' : ''}`};
   };
   V.newsForm = need(async id => {
     const n = id ? await S.get('news', id) : null; shots = n ? await S.photos('news', n) : [];
-    return {tab: 'news', title: n ? '소식 고치기' : '소식 올리기', back: n ? 'news-' + id : 'news', after: drawShots, html: `<form data-form="news" data-id="${id || ''}" data-draft><label>분류<select id="n-kind" name="kind">${C.newsKinds.map(k => `<option ${n && n.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label><label>제목<input id="n-title" name="title" maxlength="80" required value="${esc(n ? n.title : '')}"></label><label>내용<textarea id="n-body" name="body" maxlength="8000" required>${esc(n ? n.body : '')}</textarea></label>${photoField()}<label class="check"><input type="checkbox" id="n-pin" name="pinned" ${n && n.pinned ? 'checked' : ''}><span>‘꼭 보세요’로 맨 위에 두기</span></label><button class="btn full">${n ? '고친 내용 저장' : '올리기'}</button></form>`};
+    return {tab: 'news', title: n ? '소식 고치기' : '소식 올리기', back: n ? 'news-' + id : 'news', after: drawShots, html: `<form data-form="news" data-id="${id || ''}" data-draft><label>제목<input id="n-title" name="title" maxlength="80" required value="${esc(n ? n.title : '')}"></label><label>내용<textarea id="n-body" name="body" maxlength="8000" required>${esc(n ? n.body : '')}</textarea></label>${photoField()}<label class="check"><input type="checkbox" id="n-pin" name="pinned" ${n && n.pinned ? 'checked' : ''}><span>‘꼭 보세요’로 맨 위에 두기</span></label><button class="btn full">${n ? '고친 내용 저장' : '올리기'}</button></form>`};
   });
   V.guideForm = need(async id => {
     const g = id ? await S.get('guides', id) : null;
-    return {tab: 'lounges', title: g ? '나눔 고치기' : '이번 주 나눔 올리기', back: g ? 'guide-' + id : 'guides', html: `<form data-form="guide" data-id="${id || ''}" data-draft><label>제목<input id="g-title" name="title" maxlength="80" required value="${esc(g ? g.title : '')}"></label><label>성경 본문<input id="g-pass" name="passage" maxlength="60" required placeholder="예) 누가복음 2:8-14" value="${esc(g ? g.passage : '')}"></label><label>말씀 요약<textarea id="g-body" name="body" maxlength="5000" required>${esc(g ? g.body : '')}</textarea></label><label>내용 이해 질문 <small>(한 줄에 하나씩)</small><textarea id="g-q" class="s" name="questions" maxlength="2000">${esc(g ? (g.questions || []).join('\n') : '')}</textarea></label><label>삶의 나눔 질문 <small>(한 줄에 하나씩)</small><textarea id="g-life" class="s" name="lifeQuestions" maxlength="2000">${esc(g ? (g.lifeQuestions || []).join('\n') : '')}</textarea></label><button class="btn full">${g ? '고친 내용 저장' : '올리기'}</button></form>`};
+    return {tab: 'home', title: g ? '나눔 고치기' : '이번 주 나눔 올리기', back: g ? 'guide-' + id : 'guides', html: `<form data-form="guide" data-id="${id || ''}" data-draft><label>제목<input id="g-title" name="title" maxlength="80" required value="${esc(g ? g.title : '')}"></label><label>성경 본문<input id="g-pass" name="passage" maxlength="60" required placeholder="예) 누가복음 2:8-14" value="${esc(g ? g.passage : '')}"></label><label>말씀 요약<textarea id="g-body" name="body" maxlength="5000" required>${esc(g ? g.body : '')}</textarea></label><label>내용 이해 질문 <small>(한 줄에 하나씩)</small><textarea id="g-q" class="s" name="questions" maxlength="2000">${esc(g ? (g.questions || []).join('\n') : '')}</textarea></label><label>삶의 나눔 질문 <small>(한 줄에 하나씩)</small><textarea id="g-life" class="s" name="lifeQuestions" maxlength="2000">${esc(g ? (g.lifeQuestions || []).join('\n') : '')}</textarea></label><button class="btn full">${g ? '고친 내용 저장' : '올리기'}</button></form>`};
   });
   V.applies = need(async () => {
     const a = await S.applies();
     return {tab: 'more', title: '온라운지 신청서', back: 'admin', html: `<p class="note">초대 링크를 보낸 뒤 ‘안내 완료’를 누르고, 더 필요 없으면 지워 주세요.</p><br><div class="stack">${a.map(x => `<div class="card"><p class="meta"><span class="tag ${x.done ? '' : 'new'}">${x.done ? '안내 완료' : '새 신청'}</span>${day(x.createdAt)}</p><h3>${esc(x.name)} ${esc(x.role)}</h3><p>${esc(x.phone)}</p>${x.prayer ? `<p class="body">${esc(x.prayer)}</p>` : ''}<div class="foot"><a class="btn small line" href="tel:${x.phone.replace(/[^\d+]/g, '')}">전화</a><a class="btn small line" href="sms:${x.phone.replace(/[^\d+]/g, '')}">문자</a>${x.done ? '' : `<button class="btn small" data-act="apdone" data-id="${x.id}">안내 완료</button>`}<button class="btn small bad" data-act="apdel" data-id="${x.id}">지우기</button></div></div>`).join('') || empty('들어온 신청서가 없습니다.')}</div>`};
   });
-  V.loungeinfo = needTop(async () => ({tab: 'more', title: '라운지 정보', back: 'admin', html: `<form data-form="lounges">${C.lounges.map(({id}) => { const r = room(id); return `<fieldset class="card" style="border:0;margin:0;display:grid;gap:14px"><h2>${id}번 문</h2><label>이름<input id="l-n${id}" name="name${id}" maxlength="20" required value="${esc(r.name)}"></label><label>섬김이<input id="l-h${id}" name="host${id}" maxlength="30" value="${esc(r.host || '')}" placeholder="예) 김집사"></label><label>소개 글<textarea id="l-i${id}" class="s" name="intro${id}" maxlength="300" placeholder="예) 매주 주일 2부 예배 후 모입니다.">${esc(r.intro || '')}</textarea></label></fieldset>`; }).join('')}<button class="btn full">저장</button></form>`}));
+  V.loungeinfo = needTop(async () => ({tab: 'more', title: '라운지 정보', back: 'admin', html: `<form data-form="lounges">${C.lounges.map(({id}) => { const r = room(id); return `<fieldset class="card" style="border:0;margin:0;display:grid;gap:14px"><h2>${esc(r.name)}</h2><label>이름<input id="l-n${id}" name="name${id}" maxlength="20" required value="${esc(r.name)}"></label><label>섬김이<input id="l-h${id}" name="host${id}" maxlength="30" value="${esc(r.host || '')}" placeholder="예) 김집사"></label><label>소개 글<textarea id="l-i${id}" class="s" name="intro${id}" maxlength="300" placeholder="예) 매주 주일 2부 예배 후 모입니다.">${esc(r.intro || '')}</textarea></label></fieldset>`; }).join('')}<button class="btn full">저장</button></form>`}));
   V.admins = needTop(async () => {
     const owner = true, a = await S.admins();
     return {tab: 'more', title: '운영자 지정·해제', back: 'admin', html: `<p class="note">담임목사님, 라운지 섬김이, 온라운지 호스트의 구글 계정(지메일)을 넣으면 그분이 운영자로 로그인할 수 있습니다. 운영자는 교회 소식·소그룹 나눔·온라운지 글을 올리고 고치며, 신청서 처리와 부적절한 글 삭제를 합니다. 라운지 정보, 글쓰기 잠금, 백업, 운영자 지정은 최고관리자만 합니다.</p><br><div class="card"><div class="cmt"><strong>최고관리자 · ${esc(DEMO ? '앱 설정에 등록된 계정' : C.ownerEmail)}</strong></div>${a.map(e => `<div class="cmt"><p class="meta"><strong>${esc(e)}</strong>${owner ? `<button class="btn small bad" data-act="admdel" data-e="${esc(e)}">해제</button>` : ''}</p></div>`).join('')}</div><br>${owner ? '<form data-form="admin"><label>운영자로 지정할 구글 계정<input id="ad-e" name="email" type="email" required placeholder="name@gmail.com"></label><button class="btn full">운영자로 지정</button></form>' : '<p class="note">관리자 추가와 해제는 첫 관리자만 할 수 있습니다.</p>'}`};
@@ -235,7 +238,7 @@
       case 'newsedit': return V.newsForm(b);
       case 'guide': return b === 'new' ? V.guideForm() : V.guideView(b);
       case 'guideedit': return V.guideForm(b);
-      case 'lounge': return V.lounge(b);
+      case 'lounge': case 'open': return V.open();
       case 'post': return V.post(b, c);
       case 'write': return V.write(b, c);
       case 'edit': return V.edit(b, c);
@@ -271,7 +274,7 @@
     size: () => { ls.set('fs', (ls.get('fs', 0) + 1) % 3); setSize(); toast('글자 크기: ' + SIZES[ls.get('fs', 0)][1]); if (location.hash === '#more') render(); },
     'share-page': () => share(...page.share), 'share-app': () => share(C.appName + ' 앱', '가입 없이 주소만 누르면 열립니다.', ''),
     my: d => { const on = ls.get('my') === d.id; on ? ls.del('my') : ls.set('my', d.id); toast(on ? '내 라운지를 해제했습니다.' : '홈 화면에 내 라운지로 표시합니다.'); render(); },
-    amen: async (d, b) => { const on = b.getAttribute('aria-pressed') !== 'true', s = b.querySelector('span'); b.disabled = true; try { await S.amen(d.r, d.id, on); b.setAttribute('aria-pressed', on); s.textContent = +s.textContent + (on ? 1 : -1); } finally { b.disabled = false; } },
+    react: async (d, b) => { const on = b.getAttribute('aria-pressed') !== 'true', s = b.querySelector('span'); b.disabled = true; try { await S.react(d.r, d.id, d.f, on); b.setAttribute('aria-pressed', on); s.textContent = +s.textContent + (on ? 1 : -1); } finally { b.disabled = false; } },
     unshot: d => { shots.splice(+d.i, 1); drawShots(); },
     del: async d => { if (!await ask('이 글을 지울까요?\n지우면 되돌릴 수 없습니다.', '지우기')) return; const x = await S.get(d.path, d.id); if (x) await S.remove(d.path, x); toast('지웠습니다.'); go(d.to); },
     delc: async d => { if (!await ask('이 댓글을 지울까요?', '지우기')) return; await S.removeComment(d.r, d.id, d.c); render(); },
@@ -295,13 +298,13 @@
   const F = {
     async post(v, d) {
       ls.set('name', d.host ? ls.get('name', '') : v.name);
-      const x = {kind: v.kind || 'daily', name: v.name, body: v.body};
+      const x = {kind: v.kind || 'free', name: v.name, body: v.body};
       if (d.id) { await S.update(d.r, await S.get(d.r, d.id), x, shots); return [`post-${d.r}-${d.id}`, '고쳤습니다.']; }
       if (d.host) x.host = true;
-      await S.add(d.r, x, shots); ls.set('lk', ''); return [roomHash(d.r), '올렸습니다.'];
+      await S.add(d.r, x, shots); return [roomHash(d.r), '올렸습니다.'];
     },
     async comment(v, d) { ls.set('name', v.name); await S.addComment(d.r, d.id, {name: v.name, body: v.body}); return [`post-${d.r}-${d.id}`, '댓글을 남겼습니다.']; },
-    async news(v, d) { const x = {kind: v.kind, title: v.title, body: v.body, pinned: v.pinned === 'on'}; if (d.id) await S.update('news', await S.get('news', d.id), x, shots); else { await S.add('news', x, shots); ls.set('nk', ''); } return [d.id ? 'news-' + d.id : 'news', d.id ? '고쳤습니다.' : '올렸습니다.']; },
+    async news(v, d) { const x = {title: v.title, body: v.body, pinned: v.pinned === 'on'}; if (d.id) await S.update('news', await S.get('news', d.id), x, shots); else { await S.add('news', x, shots); ls.set('nk', ''); } return [d.id ? 'news-' + d.id : 'news', d.id ? '고쳤습니다.' : '올렸습니다.']; },
     async guide(v, d) { const x = {title: v.title, passage: v.passage, body: v.body, questions: lines(v.questions), lifeQuestions: lines(v.lifeQuestions)}; if (d.id) await S.update('guides', {id: d.id}, x); else await S.add('guides', x); return [d.id ? 'guide-' + d.id : 'guides', d.id ? '고쳤습니다.' : '올렸습니다.']; },
     async apply(v) { await S.apply({name: v.name, role: v.role, phone: v.phone, prayer: v.prayer}); return ['on', DEMO ? '체험 신청이 저장되었습니다.' : '신청을 받았습니다. 초대 링크를 보내 드리겠습니다.']; },
     async lounges(v) { const o = {}; ROOMS.forEach(i => o[i] = {name: v['name' + i], host: v['host' + i], intro: v['intro' + i]}); await S.setConfig({lounges: o}); return ['loungeinfo', '저장했습니다.']; },
