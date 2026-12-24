@@ -200,7 +200,7 @@
   V.video = async () => ({tab: 'more', title: '예배 영상', back: 'more', share: ['동부광성생명샘교회 예배 영상', '', 'video'], html: `${video()}<br><p class="body">가장 최근 예배부터 나옵니다. 영상이 끝나면 그 전 예배로 이어집니다.</p><div class="foot"><a class="btn line" href="https://www.youtube.com/playlist?list=${LIVE}" target="_blank" rel="noopener">지난 예배 골라 보기</a><a class="btn line" href="${C.church.youtube}" target="_blank" rel="noopener">유튜브 채널</a></div>`});
   V.worship = async () => ({tab: 'more', title: '예배 안내 · 오시는 길', back: 'more', html: `${C.worship.map(g => `<div class="sec"><h2>${g.group}</h2></div><div class="card">${table(g.rows)}</div><br>`).join('')}<div class="sec"><h2>오시는 길</h2></div><div class="card"><p class="body"><strong>${C.church.address}</strong>\n${C.church.near}\n주차는 교회 주차장과 마석고등학교 주차장을 이용하실 수 있습니다.</p><div class="foot"><a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${encodeURIComponent(C.appName)}">카카오맵</a><a class="btn line" target="_blank" rel="noopener" href="https://map.naver.com/v5/search/${encodeURIComponent(C.appName)}">네이버지도</a></div></div>`});
   const link = (h, i, t, s, ext) => `<a href="${ext ? h : '#' + h}" ${ext ? 'target="_blank" rel="noopener"' : ''}>${ic(i)}<span>${t}${s ? `<small>${s}</small>` : ''}</span>${ic('chev')}</a>`;
-  V.more = async () => ({tab: 'more', title: '더보기', html: `<div class="links">${link('worship', 'clock', '예배 안내 · 오시는 길')}${link('guides', 'book', '소그룹 나눔 모아 보기')}${link('video', 'play', '예배 영상')}${link(C.church.kakao, 'chat', '카카오채널로 문의하기', '', 1)}${link(C.church.homepageNow, 'map', '교회 홈페이지', '', 1)}${STANDALONE ? '' : `<button data-act="install">${ic('phone')}<span>휴대폰 바탕화면에 앱 놓기</span>${ic('chev')}</button>`}<button data-act="size">${ic('text')}<span>글자 크기 바꾸기<small>지금: ${SIZES[ls.get('fs', 0)][1]}</small></span></button><button data-act="share-app">${ic('share')}<span>앱 주소 보내기</span></button>${link('admin', 'lock', S.isAdmin() ? role() + ' 화면' : '관리자 로그인')}${link('privacy.html', 'news', '개인정보 안내', '', 1)}</div>${foot()}`});
+  V.more = async () => ({tab: 'more', title: '더보기', html: `<div class="links">${link('worship', 'clock', '예배 안내 · 오시는 길')}${link('guides', 'book', '소그룹 나눔 모아 보기')}${link('video', 'play', '예배 영상')}<button data-act="kakao">${ic('chat')}<span>카카오채널로 문의하기<small>카카오톡 앱으로 바로 열립니다</small></span>${ic('chev')}</button>${link(C.church.homepageNow, 'map', '교회 홈페이지', '', 1)}${STANDALONE ? '' : `<button data-act="install">${ic('phone')}<span>휴대폰 바탕화면에 앱 놓기</span>${ic('chev')}</button>`}<button data-act="size">${ic('text')}<span>글자 크기 바꾸기<small>지금: ${SIZES[ls.get('fs', 0)][1]}</small></span></button><button data-act="share-app">${ic('share')}<span>앱 주소 보내기</span></button>${link('admin', 'lock', S.isAdmin() ? role() + ' 화면' : '관리자 로그인')}${link('privacy.html', 'news', '개인정보 안내', '', 1)}</div>${foot()}`});
 
   /* ---------- 관리자 ---------- */
   /* 권한 두 단계: 최고관리자(앱을 만든 분) = 모든 권한 / 운영자 = 소식·나눔·온라운지 글 올리기, 신청서 처리, 글 관리 */
@@ -272,6 +272,16 @@
     back: d => go(d.to), go: d => go(d.to), again: render,
     seg: d => { ls.set(d.k, d.v); render(); }, kind: d => { pick(d.v); saveDraft(); },
     size: () => { ls.set('fs', (ls.get('fs', 0) + 1) % 3); setSize(); toast('글자 크기: ' + SIZES[ls.get('fs', 0)][1]); if (location.hash === '#more') render(); },
+    kakao: () => {
+      const id = C.church.kakao.split('/').pop(), web = C.church.kakao + '/chat', ua = navigator.userAgent;
+      if (/Android/i.test(ua)) { location.href = 'intent://plusfriend/chat/' + id + '#Intent;scheme=kakaoplus;package=com.kakao.talk;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'; return; }
+      if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        let gone = false; const off = () => { gone = true; }; document.addEventListener('visibilitychange', off, {once: true}); window.addEventListener('pagehide', off, {once: true});
+        location.href = 'kakaoplus://plusfriend/chat/' + id;
+        setTimeout(() => { if (!gone && !document.hidden) window.open(web, '_blank'); }, 1800); return;
+      }
+      window.open(web, '_blank', 'noopener');
+    },
     'share-page': () => share(...page.share), 'share-app': () => share(C.appName + ' 앱', '가입 없이 주소만 누르면 열립니다.', ''),
     my: d => { const on = ls.get('my') === d.id; on ? ls.del('my') : ls.set('my', d.id); toast(on ? '내 라운지를 해제했습니다.' : '홈 화면에 내 라운지로 표시합니다.'); render(); },
     react: async (d, b) => { const on = b.getAttribute('aria-pressed') !== 'true', s = b.querySelector('span'); b.disabled = true; try { await S.react(d.r, d.id, d.f, on); b.setAttribute('aria-pressed', on); s.textContent = +s.textContent + (on ? 1 : -1); } finally { b.disabled = false; } },
