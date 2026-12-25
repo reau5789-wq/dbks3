@@ -88,7 +88,11 @@
   const empty = t => `<p class="empty">${t}</p>`;
   const lockNote = () => conf.locked ? '<p class="note">지금은 글쓰기를 잠시 쉬고 있습니다. 읽기는 그대로 하실 수 있습니다.</p>' : '';
   const canWrite = () => !conf.locked || S.isAdmin();
-  const newsItem = n => `<a class="item" href="#news-${n.id}"><span class="meta">${n.pinned ? '<span class="tag pin">꼭 보세요</span>' : ''}${day(n.createdAt)}${fresh(n.createdAt) ? '<span class="tag new">새 글</span>' : ''}</span><b>${esc(n.title)}</b><span class="clamp">${esc(n.body)}</span></a>`;
+  /* 홈 화면에서는 소식 날짜를 보이지 않습니다(showDay = false). 교회 소식 목록과 본문에는 날짜가 나옵니다. */
+  const newsItem = (n, showDay) => {
+    const meta = `${n.pinned ? '<span class="tag pin">꼭 보세요</span>' : ''}${showDay ? day(n.createdAt) : ''}${fresh(n.createdAt) ? '<span class="tag new">새 글</span>' : ''}`;
+    return `<a class="item" href="#news-${n.id}">${meta ? `<span class="meta">${meta}</span>` : ''}<b>${esc(n.title)}</b><span class="clamp">${esc(n.body)}</span></a>`;
+  };
   const postItem = (r, p) => `<article class="card"><a href="#post-${r}-${p.id}" style="color:inherit;text-decoration:none;display:block"><span class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}</span><span class="clamp body" style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</span></a><div class="foot">${reacts(r, p)}<a class="btn line small" href="#post-${r}-${p.id}">${ic('chat')}댓글 ${p.commentCount || 0}</a>${p.photoCount ? `<a class="btn line small" href="#post-${r}-${p.id}">${ic('cam')}사진 ${p.photoCount}장</a>` : ''}</div></article>`;
   /* 마음 표현 버튼: 👍 좋아요 · 🙏 아멘 · ❤️ 사랑해요 — 한 사람이 버튼마다 한 번씩 누르고, 다시 누르면 취소됩니다 */
   const reacts = (r, p) => C.reactions.map(([f, e, n]) => { const a = p[f] || {}, on = !!(S.uid() && a[S.uid()]); return `<button class="btn line small react" data-act="react" data-f="${f}" data-r="${r}" data-id="${p.id}" aria-pressed="${on}" aria-label="${n}"><i aria-hidden="true">${e}</i><span>${Object.keys(a).length}</span></button>`; }).join('');
@@ -115,7 +119,7 @@
     return {tab: 'home', title: '',
       hero: `<header class="hero"><button class="size" data-act="size" aria-label="글자 크기 바꾸기">${ic('text')}</button><div><img src="img/logo.png" alt="동부광성생명샘교회" width="1100" height="162"><p>살아있는 교회<br>살아나는 교회<br>살려내는 교회</p></div></header>`,
       html: `<div class="home"><section class="welcome"><b>새로 등록하신 여러분을 진심으로 환영합니다.</b><p>교회에 등록한 직후 기존 소그룹에 바로 들어가기엔 조금 어색하고 부담스러우셨죠? 온(ON) 라운지에서는 편안한 대기실이자 휴식 공간입니다. 깊은 사생활 공유나 정기 모임의 부담 없이, 각자의 속도대로 교회에 천천히 스며들 수 있도록 돕습니다.</p><a href="#on">온(ON) 라운지 들어가기 ${ic('chev')}</a></section>
-        <section><div class="sec"><h2>교회 소식</h2><a href="#news">모두 보기</a></div><div class="stack">${news.slice(0, 3).map(newsItem).join('') || empty('아직 올라온 소식이 없습니다.')}</div></section>
+        <section><div class="sec"><h2>교회 소식</h2><a href="#news">모두 보기</a></div><div class="stack">${news.slice(0, 3).map(n => newsItem(n, false)).join('') || empty('아직 올라온 소식이 없습니다.')}</div></section>
         <section><div class="sec"><h2>이번 주 소그룹 나눔</h2><a href="#guides">지난 나눔</a></div>${g ? guideFold(g) : empty('이번 주 나눔을 준비하고 있습니다.')}</section>
         <section><a class="openbar" href="#open"><span class="dr" aria-hidden="true">${ic('door')}</span><span><b>${esc(r.name)}</b><small>${l ? `${ago(l.createdAt)} ${esc(l.name)}님이 글을 남겼습니다` : '누구나 자유롭게 글을 남기는 곳'}</small></span>${l && fresh(l.createdAt) ? '<em>새 글</em>' : ''}${ic('chev')}</a></section>
         <section><div class="sec"><h2>예배 영상</h2><a href="#video">크게 보기</a></div>${video()}${links2()}</section>
@@ -126,7 +130,7 @@
 
   V.news = async () => {
     const a = await S.list('news');
-    return {tab: 'news', title: '교회 소식', share: ['교회 소식', '', 'news'], html: `${S.isAdmin() ? `<a class="btn full" href="#news-new">${ic('pen')}소식 올리기</a><br><br>` : ''}<div class="stack">${a.map(newsItem).join('') || empty('아직 올라온 소식이 없습니다.')}</div>`};
+    return {tab: 'news', title: '교회 소식', share: ['교회 소식', '', 'news'], html: `${S.isAdmin() ? `<a class="btn full" href="#news-new">${ic('pen')}소식 올리기</a><br><br>` : ''}<div class="stack">${a.map(n => newsItem(n, true)).join('') || empty('아직 올라온 소식이 없습니다.')}</div>`};
   };
   const pics = a => a.length ? `<div class="pics">${a.map((s, i) => `<img src="${esc(s)}" alt="첨부 사진 ${i + 1}">`).join('')}</div>` : '';
   const gone = (tab, back) => ({tab, title: '글을 찾을 수 없습니다', back, html: empty('지워졌거나 주소가 바뀐 글입니다.')});
