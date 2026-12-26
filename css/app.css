@@ -61,7 +61,7 @@ main.narrow{max-width:720px}
 .rules h2{margin:0 0 10px;font-size:1.25em}
 .rules ol{display:grid;gap:0;margin:0;padding:0;list-style:none}
 .rules li{padding:12px 0;border-top:1px solid rgba(240,184,120,.35)}
-.rules b{display:block;font-size:1.08em}.rules strong{color:var(--rust);display:block;font-size:.9em}
+.rules b{display:block;font-size:1.08em}.rules strong{color:var(--rust);display:block;font-size:1em}
 .ask{display:flex;flex-wrap:wrap;gap:8px}
 
 /* 카드와 목록 */
@@ -126,3 +126,6 @@ dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);paddi
 /* 마음 표현 버튼 */
 .react{padding:6px 10px;gap:5px}.react i{font-style:normal;font-size:1.15em;line-height:1}
 .react[aria-pressed=true]{background:#fff3e0;box-shadow:inset 0 0 0 2px #f2a33a}
+
+/* 글 목록의 마음 표현·댓글 버튼이 한 줄에 들어가도록 */
+.pfoot{gap:6px}.pfoot .btn.small{padding:6px 9px;gap:4px;min-height:42px}.pfoot .btn.small .i{width:18px;height:18px}

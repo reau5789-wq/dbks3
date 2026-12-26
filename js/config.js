@@ -3,7 +3,7 @@
    ================================================================ */
 window.APP_CONFIG = {
   appName: '동부광성생명샘교회',
-  version: '2.0.10',
+  version: '2.0.11',
   copyright: 'ⓒ2026 Barista of Soul, All Rights Reserved.',
 
   /* 'demo' = 이 휴대폰(브라우저) 안에서만 저장되는 체험 모드

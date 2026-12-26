@@ -1,6 +1,6 @@
 /* ================================================================
    동부광성생명샘교회 앱 — 화면 코드
-   홈 · 교회 소식 · 라운지(1~4) · 온(ON) 라운지 · 더보기 / 관리자
+   홈 · 교회 소식 · 오픈 라운지 · 온(ON) 라운지 · 더보기 / 관리자
    회원 가입 없이 링크만으로 들어옵니다. 주소 끝에 #lounge-1, #on 을 붙이면 그 화면이 바로 열립니다.
    ================================================================ */
 {
@@ -93,7 +93,7 @@
     const meta = `${n.pinned ? '<span class="tag pin">꼭 보세요</span>' : ''}${showDay ? day(n.createdAt) : ''}${fresh(n.createdAt) ? '<span class="tag new">새 글</span>' : ''}`;
     return `<a class="item" href="#news-${n.id}">${meta ? `<span class="meta">${meta}</span>` : ''}<b>${esc(n.title)}</b><span class="clamp">${esc(n.body)}</span></a>`;
   };
-  const postItem = (r, p) => `<article class="card"><a href="#post-${r}-${p.id}" style="color:inherit;text-decoration:none;display:block"><span class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}</span><span class="clamp body" style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</span></a><div class="foot">${reacts(r, p)}<a class="btn line small" href="#post-${r}-${p.id}">${ic('chat')}댓글 ${p.commentCount || 0}</a>${p.photoCount ? `<a class="btn line small" href="#post-${r}-${p.id}">${ic('cam')}사진 ${p.photoCount}장</a>` : ''}</div></article>`;
+  const postItem = (r, p) => `<article class="card"><a href="#post-${r}-${p.id}" style="color:inherit;text-decoration:none;display:block"><span class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}</span><span class="clamp body" style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</span></a><div class="foot pfoot">${reacts(r, p)}<a class="btn line small" href="#post-${r}-${p.id}">${ic('chat')}댓글 ${p.commentCount || 0}</a>${p.photoCount ? `<a class="btn line small" href="#post-${r}-${p.id}">${ic('cam')}사진 ${p.photoCount}장</a>` : ''}</div></article>`;
   /* 마음 표현 버튼: 👍 좋아요 · 🙏 아멘 · ❤️ 사랑해요 — 한 사람이 버튼마다 한 번씩 누르고, 다시 누르면 취소됩니다 */
   const reacts = (r, p) => C.reactions.map(([f, e, n]) => { const a = p[f] || {}, on = !!(S.uid() && a[S.uid()]); return `<button class="btn line small react" data-act="react" data-f="${f}" data-r="${r}" data-id="${p.id}" aria-pressed="${on}" aria-label="${n}"><i aria-hidden="true">${e}</i><span>${Object.keys(a).length}</span></button>`; }).join('');
   const doors = last => `<div class="doors">${C.lounges.map(({id}) => { const r = room(id), l = last && last[id]; return `<a class="door t${id} ${ls.get('my') === id ? 'my' : ''}" href="#lounge-${id}">${l && fresh(l.createdAt) ? '<em>새 글</em>' : ''}<i>${id}</i><hr><b>${esc(r.name)}</b><span>${ls.get('my') === id ? '내 라운지' : r.host ? '섬김이 ' + esc(r.host) : l ? ago(l.createdAt) + ' 나눔' : '들어가기'}</span></a>`; }).join('')}</div>`;
