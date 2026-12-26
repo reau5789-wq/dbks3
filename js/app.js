@@ -161,12 +161,11 @@
   const ASKS = ['주말에 먹은 맛있는 음식은', '요즘 자주 듣는 찬양은', '설교 중 기억에 남는 한 문장은'];
   V.on = async () => {
     const a = await S.list('on');
-    const host = a.filter(p => p.host), talk = a.filter(p => !p.host);
+    const host = a.filter(p => p.host);
     return {tab: 'on', title: '온(ON) 라운지', tone: 'ton', share: ['동부광성생명샘교회 온(ON) 라운지', '새가족을 위한 따뜻한 쉼터입니다. 읽기만 하셔도 괜찮습니다.', 'on'],
       html: `<section class="onband head"><span class="sun"></span><b>온라인의 따뜻함이<br>머무는 라운지입니다.</b><p>의무감 없이 느슨하게 연결되는 우리 교회 첫걸음입니다.<br>편하게 머물다 가세요.</p><a class="go" href="#apply">카카오톡 온라운지 신청하기</a></section>
-        <div class="sec"><h2>호스트가 전하는 소식</h2></div>${S.isAdmin() ? `<a class="btn full" href="#write-on-host">${ic('pen')}주중 묵상 올리기</a><br><br>` : ''}<div class="stack">${host.slice(0, 5).map(p => postItem('on', p)).join('') || empty('곧 첫 소식을 전해 드리겠습니다.')}</div>
-        <br><div class="sec"><h2>10초 안부 나누기</h2></div>${canWrite() ? `<div class="ask">${ASKS.map((q, i) => `<a class="chip" style="text-decoration:none;color:inherit;display:flex;align-items:center" href="#write-on-${i + 1}">${q}…</a>`).join('')}</div><br>` : lockNote()}<div class="stack">${talk.map(p => postItem('on', p)).join('') || empty('아직 글이 없습니다. 읽기만 하셔도 괜찮습니다.')}</div>
-        <br><div class="sec"><h2>온(ON) 라운지의 3가지 약속</h2></div><ol class="rules"><li><strong>약속 1</strong><b>대답하지 않아도 괜찮습니다</b>일주일에 2~3회 주중 묵상을 올려 드립니다. 읽기만 하셔도 충분합니다. 숙제도, 출석 체크도 없습니다.</li><li><strong>약속 2</strong><b>무거운 나눔 대신, 가벼운 일상을 나눕니다</b>깊은 신앙 고백이나 사생활 질문은 하지 않습니다. 10초면 나눌 수 있는 소소한 이야기로 안부를 나눕니다.</li><li><strong>약속 3</strong><b>기간 제한 없이, 내 속도에 맞춰 이동합니다</b>소그룹(사랑방)에 함께하고 싶은 마음이 드실 때 호스트에게 말씀해 주세요. 잘 맞는 모임으로 연결해 드립니다.</li></ol>
+        ${S.isAdmin() ? `<a class="btn full" href="#write-on-host">${ic('pen')}주중 묵상 올리기</a><br><br>` : ''}<div class="stack">${host.slice(0, 5).map(p => postItem('on', p)).join('') || empty('곧 첫 소식을 전해 드리겠습니다.')}</div>
+        <br><section class="rules"><h2>온(ON) 라운지의 3가지 약속</h2><ol><li><strong>약속 1</strong><b>대답하지 않아도 괜찮습니다</b>일주일에 2~3회 주중 묵상을 올려 드립니다. 읽기만 하셔도 충분합니다. 숙제도, 출석 체크도 없습니다.</li><li><strong>약속 2</strong><b>무거운 나눔 대신, 가벼운 일상을 나눕니다</b>깊은 신앙 고백이나 사생활 질문은 하지 않습니다. 10초면 나눌 수 있는 소소한 이야기로 안부를 나눕니다.</li><li><strong>약속 3</strong><b>기간 제한 없이, 내 속도에 맞춰 이동합니다</b>소그룹(사랑방)에 함께하고 싶은 마음이 드실 때 호스트에게 말씀해 주세요. 잘 맞는 모임으로 연결해 드립니다.</li></ol></section>
         <br><p class="fine">“주일 로비에서 스치듯 반갑게 눈인사 나눌 날을 기대하며, 편하게 머물다 가세요!”</p>`};
   };
 

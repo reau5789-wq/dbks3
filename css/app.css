@@ -57,8 +57,10 @@ main.narrow{max-width:720px}
 .onband .sun{position:absolute;right:-62px;top:-74px;width:150px;height:150px;border-radius:50%;background:#f0b878;box-shadow:0 0 0 16px #f0b87833,0 0 0 34px #f0b8781c}
 .onband>:not(.sun){position:relative}.onband .go{justify-self:start;margin-top:6px}
 .onband.head{border-radius:0;margin:-18px calc(50% - 50vw) 22px;padding:26px max(20px,calc(50vw - 340px)) 28px}
-.rules{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.rules li{background:var(--card);border-radius:16px;padding:16px 18px}
+.rules{background:rgba(240,184,120,.14);border:1.5px solid rgba(240,184,120,.5);border-radius:18px;padding:18px 18px 8px;font-size:calc(1em - 4px)}
+.rules h2{margin:0 0 10px;font-size:1.25em}
+.rules ol{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.rules li{padding:12px 0;border-top:1px solid rgba(240,184,120,.35)}
 .rules b{display:block;font-size:1.08em}.rules strong{color:var(--rust);display:block;font-size:.9em}
 .ask{display:flex;flex-wrap:wrap;gap:8px}
 
