@@ -89,11 +89,13 @@
   const lockNote = () => conf.locked ? '<p class="note">지금은 글쓰기를 잠시 쉬고 있습니다. 읽기는 그대로 하실 수 있습니다.</p>' : '';
   const canWrite = () => !conf.locked || S.isAdmin();
   /* 홈 화면에서는 소식 날짜를 보이지 않습니다(showDay = false). 교회 소식 목록과 본문에는 날짜가 나옵니다. */
+  /* 조회수: 관리자에게만 보입니다 (숫자는 그린 뒤 채웁니다) */
+  const vb = key => S.isAdmin() ? `<span class="vw" data-v="${key}" title="조회수(관리자만 보임)"></span>` : '';
   const newsItem = (n, showDay) => {
-    const meta = `${n.pinned ? '<span class="tag pin">꼭 보세요</span>' : ''}${showDay ? day(n.createdAt) : ''}${fresh(n.createdAt) ? '<span class="tag new">새 글</span>' : ''}`;
+    const meta = `${n.pinned ? '<span class="tag pin">꼭 보세요</span>' : ''}${showDay ? day(n.createdAt) : ''}${fresh(n.createdAt) ? '<span class="tag new">새 글</span>' : ''}${vb('news_' + n.id)}`;
     return `<a class="item" href="#news-${n.id}">${meta ? `<span class="meta">${meta}</span>` : ''}<b>${esc(n.title)}</b><span class="clamp">${esc(n.body)}</span></a>`;
   };
-  const postItem = (r, p) => `<article class="card"><a href="#post-${r}-${p.id}" style="color:inherit;text-decoration:none;display:block"><span class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}</span><span class="clamp body" style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</span></a><div class="foot pfoot">${reacts(r, p)}<a class="btn line small" href="#post-${r}-${p.id}">${ic('chat')}댓글 ${p.commentCount || 0}</a>${p.photoCount ? `<a class="btn line small" href="#post-${r}-${p.id}">${ic('cam')}사진 ${p.photoCount}장</a>` : ''}</div></article>`;
+  const postItem = (r, p) => `<article class="card"><a href="#post-${r}-${p.id}" style="color:inherit;text-decoration:none;display:block"><span class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}${vb(r + '_' + p.id)}</span><span class="clamp body" style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</span></a><div class="foot pfoot">${reacts(r, p)}<a class="btn line small" href="#post-${r}-${p.id}">${ic('chat')}댓글 ${p.commentCount || 0}</a>${p.photoCount ? `<a class="btn line small" href="#post-${r}-${p.id}">${ic('cam')}사진 ${p.photoCount}장</a>` : ''}</div></article>`;
   /* 마음 표현 버튼: 👍 좋아요 · 🙏 아멘 · ❤️ 사랑해요 — 한 사람이 버튼마다 한 번씩 누르고, 다시 누르면 취소됩니다 */
   const reacts = (r, p) => C.reactions.map(([f, e, n]) => { const a = p[f] || {}, on = !!(S.uid() && a[S.uid()]); return `<button class="btn line small react" data-act="react" data-f="${f}" data-r="${r}" data-id="${p.id}" aria-pressed="${on}" aria-label="${n}"><i aria-hidden="true">${e}</i><span>${Object.keys(a).length}</span></button>`; }).join('');
   const doors = last => `<div class="doors">${C.lounges.map(({id}) => { const r = room(id), l = last && last[id]; return `<a class="door t${id} ${ls.get('my') === id ? 'my' : ''}" href="#lounge-${id}">${l && fresh(l.createdAt) ? '<em>새 글</em>' : ''}<i>${id}</i><hr><b>${esc(r.name)}</b><span>${ls.get('my') === id ? '내 라운지' : r.host ? '섬김이 ' + esc(r.host) : l ? ago(l.createdAt) + ' 나눔' : '들어가기'}</span></a>`; }).join('')}</div>`;
@@ -136,16 +138,16 @@
   const gone = (tab, back) => ({tab, title: '글을 찾을 수 없습니다', back, html: empty('지워졌거나 주소가 바뀐 글입니다.')});
   V.newsView = async id => {
     const n = await S.get('news', id); if (!n) return gone('news', 'news');
-    return {tab: 'news', title: '교회 소식', back: 'news', share: [n.title, n.body.slice(0, 120), 'news-' + id], html: `<article class="card"><p class="meta">${day(n.createdAt)}</p><h2>${esc(n.title)}</h2><br><p class="body">${esc(n.body)}</p>${pics(await S.photos('news', n))}<div class="foot"><button class="btn" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>${S.isAdmin() ? `<a class="btn line" href="#newsedit-${id}">수정</a><button class="btn bad" data-act="del" data-path="news" data-id="${id}" data-to="news">삭제</button>` : ''}</div></article>`};
+    return {tab: 'news', title: '교회 소식', back: 'news', share: [n.title, n.body.slice(0, 120), 'news-' + id], html: `<article class="card"><p class="meta">${day(n.createdAt)}${vb('news_' + id)}</p><h2>${esc(n.title)}</h2><br><p class="body">${esc(n.body)}</p>${pics(await S.photos('news', n))}<div class="foot"><button class="btn" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>${S.isAdmin() ? `<a class="btn line" href="#newsedit-${id}">수정</a><button class="btn bad" data-act="del" data-path="news" data-id="${id}" data-to="news">삭제</button>` : ''}</div></article>`};
   };
 
   V.guides = async () => {
     const a = await S.list('guides');
-    return {tab: 'home', title: '소그룹 나눔', back: 'home', html: `${S.isAdmin() ? `<a class="btn full" href="#guide-new">${ic('pen')}이번 주 나눔 올리기</a><br><br>` : ''}<div class="stack">${a.map(g => `<a class="item" href="#guide-${g.id}"><span class="meta">${day(g.createdAt)}<span class="tag">${esc(g.passage)}</span></span><b>${esc(g.title)}</b></a>`).join('') || empty('아직 올라온 나눔이 없습니다.')}</div>`};
+    return {tab: 'home', title: '소그룹 나눔', back: 'home', html: `${S.isAdmin() ? `<a class="btn full" href="#guide-new">${ic('pen')}이번 주 나눔 올리기</a><br><br>` : ''}<div class="stack">${a.map(g => `<a class="item" href="#guide-${g.id}"><span class="meta">${day(g.createdAt)}<span class="tag">${esc(g.passage)}</span>${vb('guides_' + g.id)}</span><b>${esc(g.title)}</b></a>`).join('') || empty('아직 올라온 나눔이 없습니다.')}</div>`};
   };
   V.guideView = async id => {
     const g = await S.get('guides', id); if (!g) return gone('home', 'guides');
-    return {tab: 'home', title: '소그룹 나눔', back: 'guides', share: ['소그룹 나눔 · ' + g.title, g.passage, 'guide-' + id], html: `<article class="guide">${guideCard(g, true)}</article><br><a class="btn full" href="#write-${OPEN}">${ic('pen')}오픈 라운지에 나눔 남기기</a><div class="foot"><button class="btn line" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>${S.isAdmin() ? `<a class="btn line" href="#guideedit-${id}">수정</a><button class="btn bad" data-act="del" data-path="guides" data-id="${id}" data-to="guides">삭제</button>` : ''}</div>`};
+    return {tab: 'home', title: '소그룹 나눔', back: 'guides', share: ['소그룹 나눔 · ' + g.title, g.passage, 'guide-' + id], html: `${S.isAdmin() ? `<p class="meta">${vb('guides_' + id)}</p>` : ''}<article class="guide">${guideCard(g, true)}</article><br><a class="btn full" href="#write-${OPEN}">${ic('pen')}오픈 라운지에 나눔 남기기</a><div class="foot"><button class="btn line" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>${S.isAdmin() ? `<a class="btn line" href="#guideedit-${id}">수정</a><button class="btn bad" data-act="del" data-path="guides" data-id="${id}" data-to="guides">삭제</button>` : ''}</div>`};
   };
 
   V.open = async () => {
@@ -174,7 +176,7 @@
     if (!gate(r === 'on' ? 'on' : OPEN)) return V.open();
     const p = await S.get(r, id), b = roomHash(r); if (!p) return gone(tabOf(r), b);
     const [ph, cs] = await Promise.all([S.photos(r, p), S.comments(r, id)]);
-    return {tab: tabOf(r), title: room(r).name, back: b, tone: tone(r), html: `<article class="card"><p class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}${p.updatedAt ? ' · 고침' : ''}</p><p class="body">${esc(p.body)}</p>${pics(ph)}<div class="foot">${reacts(r, p)}${canEdit(p) ? `${p.uid === S.uid() ? `<a class="btn line small" href="#edit-${r}-${id}">수정</a>` : ''}<button class="btn bad small" data-act="del" data-path="${r}" data-id="${id}" data-to="${b}">삭제</button>` : ''}</div></article>
+    return {tab: tabOf(r), title: room(r).name, back: b, tone: tone(r), html: `<article class="card"><p class="meta">${tagOf(p)}<strong>${esc(p.name)}</strong>${ago(p.createdAt)}${p.updatedAt ? ' · 고침' : ''}${vb(r + '_' + id)}</p><p class="body">${esc(p.body)}</p>${pics(ph)}<div class="foot">${reacts(r, p)}${canEdit(p) ? `${p.uid === S.uid() ? `<a class="btn line small" href="#edit-${r}-${id}">수정</a>` : ''}<button class="btn bad small" data-act="del" data-path="${r}" data-id="${id}" data-to="${b}">삭제</button>` : ''}</div></article>
       <br><div class="sec"><h2>댓글 ${cs.length}</h2></div>${cs.length ? `<div class="card">${cs.map(c => `<div class="cmt"><p class="meta"><strong>${esc(c.name)}</strong>${ago(c.createdAt)}${canEdit(c) ? `<button class="btn line small" data-act="delc" data-r="${r}" data-id="${id}" data-c="${c.id}">삭제</button>` : ''}</p><p style="white-space:pre-wrap">${esc(c.body)}</p></div>`).join('')}</div><br>` : ''}
       ${canWrite() ? `<form class="card" data-form="comment" data-r="${r}" data-id="${id}" data-draft><label>이름<input id="c-name" name="name" maxlength="20" required value="${esc(ls.get('name', ''))}" placeholder="예) 김집사"></label><label>댓글<textarea id="c-body" class="s" name="body" maxlength="1000" required placeholder="짧은 한마디도 힘이 됩니다."></textarea></label><button class="btn full">댓글 남기기</button></form>` : lockNote()}`};
   };
@@ -250,12 +252,25 @@
     }
   };
   const draftKey = () => 'draft_' + location.hash.slice(1);
+  /* 글을 열면 기기마다 한 번만 조회수를 1 올립니다 (관리자가 연 것은 세지 않습니다) */
+  const countView = h => {
+    let m = h.match(/^news-([\w-]+)$/), key = m && !['new'].includes(m[1]) ? 'news_' + m[1] : null;
+    if (!key && (m = h.match(/^guide-([\w-]+)$/)) && m[1] !== 'new') key = 'guides_' + m[1];
+    if (!key && (m = h.match(/^post-([\w]+)-([\w-]+)$/))) key = m[1] + '_' + m[2];
+    if (!key || S.isAdmin()) return;
+    const seen = ls.get('seen', {}); if (seen[key]) return;
+    seen[key] = 1; ls.set('seen', seen); S.view(key).catch(() => {});
+  };
+  const fillViews = async () => {
+    const els = document.querySelectorAll('[data-v]'); if (!els.length || !S.isAdmin()) return;
+    try { const v = await S.views(); els.forEach(e => { e.textContent = '조회 ' + (v[e.dataset.v] || 0); }); } catch (e) { console.error(e); }
+  };
   const render = async () => {
     const n = ++run, h = location.hash.slice(1), same = h === lastHash, y = scrollY;
     try {
       conf = await S.getConfig();
       const o = await route(h); if (n !== run) return;
-      page(o); lastHash = h; o.after && o.after();
+      page(o); lastHash = h; o.after && o.after(); countView(h); fillViews();
       const f = document.querySelector('[data-draft]'), dr = f && ls.get(draftKey());
       if (dr) for (const [k, v] of Object.entries(dr)) { const e = f.elements[k]; if (!e || !v) continue; if (k === 'kind' && e.type === 'hidden') pick(v); else if (e.type === 'checkbox') e.checked = v === 'on'; else e.value = v; }
       scrollTo(0, same ? y : 0);

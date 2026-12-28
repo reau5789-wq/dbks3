@@ -38,6 +38,14 @@ service cloud.firestore {
     }
     match /guides/{id} { allow read: if true; allow write: if isAdmin(); }
 
+    // 조회수: 누구나 1씩만 올릴 수 있고(로그인 없이), 숫자는 관리자만 봅니다
+    match /views/{key} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      allow delete: if isOwner();
+    }
+
     // 온라운지 참여 신청서: 누구나 낼 수 있지만, 보는 것은 관리자만
     match /applies/{id} {
       allow create: if signedIn() && asMe() && text(request.resource.data.name, 30) && text(request.resource.data.phone, 30)

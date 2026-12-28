@@ -129,3 +129,6 @@ dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);paddi
 
 /* 글 목록의 마음 표현·댓글 버튼이 한 줄에 들어가도록 */
 .pfoot{gap:6px}.pfoot .btn.small{padding:6px 9px;gap:4px;min-height:42px}.pfoot .btn.small .i{width:18px;height:18px}
+
+/* 조회수(관리자만) */
+.vw{margin-left:auto;font-size:.85em;color:var(--ink2);font-weight:600;white-space:nowrap}

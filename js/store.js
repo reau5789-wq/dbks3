@@ -73,6 +73,8 @@
       async removeComment(room, id, cid) { db.comments[id] = db.comments[id].filter(c => c.id !== cid); list(room).find(x => x.id === id).commentCount--; save(); },
       async apply(x) { db.applies.unshift({...x, id: newId(), done: false, createdAt: now()}); save(); },
       async applies() { return clone(db.applies).sort(byNew); },
+      async view(k) { db.views = db.views || {}; db.views[k] = (db.views[k] || 0) + 1; save(); },
+      async views() { return clone(db.views || {}); },
       async setApply(id, patch) { Object.assign(db.applies.find(a => a.id === id), patch); save(); },
       async removeApply(id) { db.applies = db.applies.filter(a => a.id !== id); save(); },
       async admins() { return db.admins.slice(); },
@@ -151,6 +153,9 @@
       removeComment: bust(async (room, id, cid) => { await col(room).doc(id).collection('comments').doc(cid).delete(); await col(room).doc(id).update({commentCount: FV().increment(-1)}); }),
       async apply(x) { const uid = await ensure(); await fs.collection('applies').add({...x, uid, done: false, createdAt: now()}); },
       applies: () => rows(fs.collection('applies').orderBy('createdAt', 'desc')),
+      /* 조회수: 누구나 1씩만 올릴 수 있고, 숫자는 관리자만 읽습니다 */
+      view: k => fs.collection('views').doc(k).set({n: FV().increment(1)}, {merge: true}),
+      views: () => memo('views', async () => Object.fromEntries((await rows(fs.collection('views'))).map(x => [x.id, x.n || 0]))),
       setApply: (id, patch) => fs.collection('applies').doc(id).update(patch),
       removeApply: id => fs.collection('applies').doc(id).delete(),
       async admins() { return (await rows(fs.collection('admins'))).map(x => x.id); },
