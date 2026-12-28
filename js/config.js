@@ -3,7 +3,7 @@
    ================================================================ */
 window.APP_CONFIG = {
   appName: '동부광성생명샘교회',
-  version: '2.0.12',
+  version: '2.0.13',
   copyright: 'ⓒ2026 Barista of Soul, All Rights Reserved.',
 
   /* 'demo' = 이 휴대폰(브라우저) 안에서만 저장되는 체험 모드
@@ -50,7 +50,7 @@ window.APP_CONFIG = {
     address: '경기도 남양주시 화도읍 녹촌로 36',
     near: '마석고등학교 앞',
     homepage: 'https://www.dbks3.com',
-    homepageNow: 'http://dbks3.dothome.co.kr',
+    homepageNow: 'http://www.dbks3.com',
     kakao: 'https://pf.kakao.com/_xaNXxan',
     youtube: 'https://www.youtube.com/@dbks3ch',
     /* 교회 인스타그램 주소 (비워 두면 홈의 인스타그램 버튼이 숨고 홈페이지 버튼이 넓어집니다) */

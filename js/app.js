@@ -120,7 +120,7 @@
     const g = guides[0], l = last[0], r = room(OPEN);
     return {tab: 'home', title: '',
       hero: `<header class="hero"><button class="size" data-act="size" aria-label="글자 크기 바꾸기">${ic('text')}</button><div><img src="img/logo.png" alt="동부광성생명샘교회" width="1100" height="162"><p>살아있는 교회<br>살아나는 교회<br>살려내는 교회</p></div></header>`,
-      html: `<div class="home"><section class="welcome"><b>새로 등록하신 여러분을 진심으로 환영합니다.</b><p>교회에 등록한 직후 기존 소그룹에 바로 들어가기엔 조금 어색하고 부담스러우셨죠? 온(ON) 라운지에서는 편안한 대기실이자 휴식 공간입니다. 깊은 사생활 공유나 정기 모임의 부담 없이, 각자의 속도대로 교회에 천천히 스며들 수 있도록 돕습니다.</p><a href="#on">온(ON) 라운지 들어가기 ${ic('chev')}</a></section>
+      html: `<div class="home"><section class="welcome"><b>새로 등록하신 여러분을 진심으로 환영합니다.</b><p>교회에 등록한 직후 기존 소그룹에 바로 들어가기엔 조금 어색하고 부담스러우셨죠? 온(ON) 라운지는 편안한 대기실이자 휴식 공간입니다. 깊은 사생활 공유나 정기 모임의 부담 없이, 각자의 속도대로 교회에 천천히 스며들 수 있도록 돕습니다.</p><a href="#on">온(ON) 라운지 들어가기 ${ic('chev')}</a></section>
         <section><div class="sec"><h2>교회 소식</h2><a href="#news">모두 보기</a></div><div class="stack">${news.slice(0, 3).map(n => newsItem(n, false)).join('') || empty('아직 올라온 소식이 없습니다.')}</div></section>
         <section><div class="sec"><h2>이번 주 소그룹 나눔</h2><a href="#guides">지난 나눔</a></div>${g ? guideFold(g) : empty('이번 주 나눔을 준비하고 있습니다.')}</section>
         <section><a class="openbar" href="#open"><span class="dr" aria-hidden="true">${ic('door')}</span><span><b>${esc(r.name)}</b><small>${l ? `${ago(l.createdAt)} ${esc(l.name)}님이 글을 남겼습니다` : '누구나 자유롭게 글을 남기는 곳'}</small></span>${l && fresh(l.createdAt) ? '<em>새 글</em>' : ''}${ic('chev')}</a></section>
