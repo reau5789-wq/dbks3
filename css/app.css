@@ -132,3 +132,23 @@ dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);paddi
 
 /* 조회수(관리자만) */
 .vw{margin-left:auto;font-size:.85em;color:var(--ink2);font-weight:600;white-space:nowrap}
+
+
+/* 새가족 안내서 「믿음의 여정」 */
+.jbar{background:#1d6b62}
+.jcover{background:#fff;color:#16273a;border-radius:20px;padding:26px 18px 22px;text-align:center;margin-bottom:14px}
+.jcover p{font-weight:600;text-wrap:balance;color:#1d6b62}.jcover h2{font-size:2.1em;font-weight:800;line-height:1.3;letter-spacing:.02em}
+.jcover img{display:block;width:100%;max-width:460px;height:auto;margin:12px auto}.jcover small{display:block;margin-top:6px;font-size:.88em;color:#46586b}
+.jch{display:block;color:inherit;text-decoration:none}.jch small{font-weight:700;color:var(--rust)}.jch b{display:block;font-size:1.14em;font-weight:800;line-height:1.4}
+.jtoc ul{list-style:none;margin:10px 0 0;padding:0}.jtoc li{border-top:1px solid var(--line)}
+.jtoc li a{display:flex;align-items:center;min-height:48px;padding:8px 0;color:var(--link);text-decoration:none;line-height:1.4}
+.jnow{margin-bottom:12px;font-weight:700;color:var(--rust)}.jnow b{display:block;color:var(--ink);font-size:1.3em;font-weight:800;line-height:1.35}
+.jr{scroll-margin-top:calc(72px + env(safe-area-inset-top))}
+.jr h2{font-size:1.24em;font-weight:800;line-height:1.4;margin-bottom:12px}
+.jr h3{font-size:1.1em;font-weight:800;line-height:1.4;color:var(--jt);margin:24px 0 6px}.jr h4{font-size:1em;font-weight:800;color:var(--rust);margin:18px 0 4px}
+.jr p{font-size:1.04em;line-height:1.75}.jr p+p{margin-top:12px}.jr table+p{margin-top:14px}.jr h2+h3,.jr h2+h4{margin-top:0}
+.jr blockquote{margin:16px 0;padding:4px 0 4px 16px;border-left:4px solid #e0a04c;color:var(--jt);font-weight:700}
+.jnext{justify-content:space-between;text-align:left;padding:12px 18px}.jnext small{display:block;font-weight:500;font-size:.82em}
+:root{--jt:#1d6b62}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--jt:#7fd0c4}}
+:root[data-theme=dark]{--jt:#7fd0c4}

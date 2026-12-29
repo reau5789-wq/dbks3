@@ -121,6 +121,7 @@
     return {tab: 'home', title: '',
       hero: `<header class="hero"><button class="size" data-act="size" aria-label="글자 크기 바꾸기">${ic('text')}</button><div><img src="img/logo.png" alt="동부광성생명샘교회" width="1100" height="162"><p>살아있는 교회<br>살아나는 교회<br>살려내는 교회</p></div></header>`,
       html: `<div class="home"><section class="welcome"><b>새로 등록하신 여러분을 진심으로 환영합니다.</b><p>교회에 등록한 직후 기존 소그룹에 바로 들어가기엔 조금 어색하고 부담스러우셨죠? 온(ON) 라운지는 편안한 대기실이자 휴식 공간입니다. 깊은 사생활 공유나 정기 모임의 부담 없이, 각자의 속도대로 교회에 천천히 스며들 수 있도록 돕습니다.</p><a href="#on">온(ON) 라운지 들어가기 ${ic('chev')}</a></section>
+        <section><a class="openbar jbar" href="#journey"><span class="dr" aria-hidden="true">${ic('book')}</span><span><b>${esc(J.title)}</b><small>교회에 처음 오신 분들을 위한 안내서</small></span>${ic('chev')}</a></section>
         <section><div class="sec"><h2>교회 소식</h2><a href="#news">모두 보기</a></div><div class="stack">${news.slice(0, 3).map(n => newsItem(n, false)).join('') || empty('아직 올라온 소식이 없습니다.')}</div></section>
         <section><div class="sec"><h2>이번 주 소그룹 나눔</h2><a href="#guides">지난 나눔</a></div>${g ? guideFold(g) : empty('이번 주 나눔을 준비하고 있습니다.')}</section>
         <section><a class="openbar" href="#open"><span class="dr" aria-hidden="true">${ic('door')}</span><span><b>${esc(r.name)}</b><small>${l ? `${ago(l.createdAt)} ${esc(l.name)}님이 글을 남겼습니다` : '누구나 자유롭게 글을 남기는 곳'}</small></span>${l && fresh(l.createdAt) ? '<em>새 글</em>' : ''}${ic('chev')}</a></section>
@@ -202,10 +203,41 @@
 
   V.apply = async () => ({tab: 'on', title: '온(ON) 라운지 신청', back: 'on', tone: 'ton', html: `<p class="body">카카오톡 채팅방으로 운영되는 편안한 쉼터입니다. 적어 주신 연락처로 초대 링크를 보내 드립니다.</p><br>${DEMO ? '<p class="note">체험판에서는 신청서가 교회로 가지 않습니다. 실제 연락처는 적지 말아 주세요.</p><br>' : ''}<form data-form="apply"><label>이름<input id="a-name" name="name" maxlength="30" required autocomplete="name"></label><label>직분 <small>(없으면 비워 두세요)</small><input id="a-role" name="role" maxlength="30" placeholder="예) 성도, 집사"></label><label>연락처<input id="a-phone" name="phone" type="tel" inputmode="tel" maxlength="30" required placeholder="010-0000-0000"></label><label>기도제목 <small>(안 적으셔도 됩니다)</small><textarea id="a-prayer" class="s" name="prayer" maxlength="1000"></textarea></label><label class="check"><input type="checkbox" id="a-ok" required><span>초대 링크를 보내기 위해 이름·직분·연락처·기도제목을 교회가 받아 보는 것에 동의합니다. 관리자만 볼 수 있고, 안내가 끝나면 지웁니다. <a href="privacy.html" target="_blank">자세히 보기</a></span></label><button class="btn full">신청하기</button></form>`});
 
+  /* ---------- 새가족 안내서 「믿음의 여정」 (글은 js/journey.js) ----------
+     #journey = 표지와 차례, #journey-3 = 3장, #journey-3-2 = 3장의 두 번째 제목으로 바로 가기 */
+  const J = window.JOURNEY;
+  const jHeads = c => c.text.split('\n').filter(l => l.startsWith('# ')).map(l => l.slice(2));
+  const jBody = text => {
+    let out = '', n = 0, box = '', buf = [];
+    const end = () => { if (box === '>') out += `<blockquote>${buf.map(x => `<p>${esc(x)}</p>`).join('')}</blockquote>`; if (box === '|') out += table(buf.map(x => x.split('|').map(y => esc(y.trim())))); box = ''; buf = []; };
+    text.trim().split('\n').forEach(l => {
+      const [, m, t] = l.match(/^(#{1,3}|>|\|)?\s*(.*)$/);
+      if (m !== box) end();
+      if (m === '>' || m === '|') { box = m; buf.push(t); }
+      else if (m === '#') out += `${n ? '</section>' : ''}<section class="card jr" id="j${++n}"><h2>${esc(t)}</h2>`;
+      else out += m ? `<h${m.length + 1}>${esc(t)}</h${m.length + 1}>` : `<p>${esc(t)}</p>`;
+    });
+    end(); return out + '</section>';
+  };
+  V.journey = async (c, s) => {
+    const i = +c - 1, ch = J.chapters[i];
+    if (!ch) return {tab: 'home', title: J.title, back: 'home', share: [`동부광성생명샘교회 새가족 안내서 「${J.title}」`, J.sub, 'journey'],
+      html: `<section class="jcover"><p>${esc(J.top)}</p><h2>${esc(J.title)}</h2><img src="img/journey.jpg" alt="동부광성생명샘교회 전경 그림" width="1000" height="667"><p>${esc(J.sub)}</p><small>${esc(J.motto)}</small></section>
+        <a class="btn full" href="#journey-1">${ic('book')}처음부터 읽기</a><br><br><div class="sec"><h2>차례</h2></div>
+        <div class="stack">${J.chapters.map((x, k) => `<section class="card jtoc"><a class="jch" href="#journey-${k + 1}"><small>${k + 1}장</small><b>${esc(x.title)}</b></a><ul>${jHeads(x).map((h, m) => `<li><a href="#journey-${k + 1}-${m + 1}">${esc(h)}</a></li>`).join('')}</ul></section>`).join('')}</div>
+        <br><button class="btn line full" data-act="share-page">${ic('share')}카카오톡으로 보내기</button>`};
+    const prev = J.chapters[i - 1], next = J.chapters[i + 1];
+    return {tab: 'home', title: `${J.title} ${i + 1}장`, back: 'journey', share: [`「${J.title}」 ${i + 1}장 · ${ch.title}`, ch.sub, 'journey-' + (i + 1)],
+      html: `<p class="jnow">${i + 1}장 <b>${esc(ch.title)}</b></p><div class="stack">${jBody(ch.text)}</div><br>
+        ${next ? `<a class="btn full jnext" href="#journey-${i + 2}"><span><small>다음 ${i + 2}장</small>${esc(next.title)}</span>${ic('chev')}</a>` : `<a class="btn full" href="#on" style="--tone:var(--on)">${ic('cup')}온(ON) 라운지 들어가기</a>`}
+        <div class="two">${prev ? `<a class="btn line" href="#journey-${i}">이전 ${i}장</a>` : ''}<a class="btn line" href="#journey">차례 보기</a></div>`,
+      after: s ? () => requestAnimationFrame(() => document.getElementById('j' + s)?.scrollIntoView()) : null};
+  };
+
   V.video = async () => ({tab: 'more', title: '예배 영상', back: 'more', share: ['동부광성생명샘교회 예배 영상', '', 'video'], html: `${video()}<br><p class="body">가장 최근 예배부터 나옵니다. 영상이 끝나면 그 전 예배로 이어집니다.</p><div class="foot"><a class="btn line" href="https://www.youtube.com/playlist?list=${LIVE}" target="_blank" rel="noopener">지난 예배 골라 보기</a><a class="btn line" href="${C.church.youtube}" target="_blank" rel="noopener">유튜브 채널</a></div>`});
   V.worship = async () => ({tab: 'more', title: '예배 안내 · 오시는 길', back: 'more', html: `${C.worship.map(g => `<div class="sec"><h2>${g.group}</h2></div><div class="card">${table(g.rows)}</div><br>`).join('')}<div class="sec"><h2>오시는 길</h2></div><div class="card"><p class="body"><strong>${C.church.address}</strong>\n${C.church.near}\n주차는 교회 주차장과 마석고등학교 주차장을 이용하실 수 있습니다.</p><div class="foot"><a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${encodeURIComponent(C.appName)}">카카오맵</a><a class="btn line" target="_blank" rel="noopener" href="https://map.naver.com/v5/search/${encodeURIComponent(C.appName)}">네이버지도</a></div></div>`});
   const link = (h, i, t, s, ext) => `<a href="${ext ? h : '#' + h}" ${ext ? 'target="_blank" rel="noopener"' : ''}>${ic(i)}<span>${t}${s ? `<small>${s}</small>` : ''}</span>${ic('chev')}</a>`;
-  V.more = async () => ({tab: 'more', title: '더보기', html: `<div class="links">${link('worship', 'clock', '예배 안내 · 오시는 길')}<button data-act="kakao">${ic('chat')}<span>카카오채널로 문의하기<small>카카오톡 앱으로 바로 열립니다</small></span>${ic('chev')}</button>${STANDALONE ? '' : `<button data-act="install">${ic('phone')}<span>앱 설치</span>${ic('chev')}</button>`}<button data-act="size">${ic('text')}<span>글자 크기 바꾸기<small>지금: ${SIZES[ls.get('fs', 0)][1]}</small></span></button><button data-act="share-app">${ic('share')}<span>앱 공유</span></button>${link('admin', 'lock', S.isAdmin() ? (S.isTop() ? '최고관리자 화면' : '운영자 관리화면') : '관리자 로그인')}${link('privacy.html', 'news', '개인정보 안내', '', 1)}</div>${foot()}`});
+  V.more = async () => ({tab: 'more', title: '더보기', html: `<div class="links">${link('journey', 'book', '믿음의 여정', '교회에 처음 오신 분들을 위한 안내서')}${link('worship', 'clock', '예배 안내 · 오시는 길')}<button data-act="kakao">${ic('chat')}<span>카카오채널로 문의하기<small>카카오톡 앱으로 바로 열립니다</small></span>${ic('chev')}</button>${STANDALONE ? '' : `<button data-act="install">${ic('phone')}<span>앱 설치</span>${ic('chev')}</button>`}<button data-act="size">${ic('text')}<span>글자 크기 바꾸기<small>지금: ${SIZES[ls.get('fs', 0)][1]}</small></span></button><button data-act="share-app">${ic('share')}<span>앱 공유</span></button>${link('admin', 'lock', S.isAdmin() ? (S.isTop() ? '최고관리자 화면' : '운영자 관리화면') : '관리자 로그인')}${link('privacy.html', 'news', '개인정보 안내', '', 1)}</div>${foot()}`});
 
   /* ---------- 관리자 ---------- */
   /* 권한 두 단계: 최고관리자(앱을 만든 분) = 모든 권한 / 운영자 = 소식·나눔·온라운지 글 올리기, 신청서 처리, 글 관리 */
@@ -244,6 +276,7 @@
       case 'guide': return b === 'new' ? V.guideForm() : V.guideView(b);
       case 'guideedit': return V.guideForm(b);
       case 'lounge': case 'open': return V.open();
+      case 'journey': return V.journey(b, c);
       case 'post': return V.post(b, c);
       case 'write': return V.write(b, c);
       case 'edit': return V.edit(b, c);
